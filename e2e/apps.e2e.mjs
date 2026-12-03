@@ -24,6 +24,16 @@ const CASES = {
   pdfcraft: { sample: 'test.pdf', modify: (a) => a.execute('page.insert_blank'), check: async (a) => (await a.docInspect()).documents[0].pages, expect: 4 },
   wordcraft: { sample: 'test.docx', modify: (a) => a.execute('text.insert', { text: 'E2E ' }), check: async (a) => (await a.docInspect()).blocks[0].text.startsWith('E2E '), expect: true },
 };
+// WordCraft 0.19 : une fenêtre « Get the Missing Fonts » s'ouvre sur un document dont une police manque (Aptos du fichier
+// de test) et garde le clavier (Ctrl+S). Échap la ferme ; uiInspect().dialog la signale.
+async function closeAppDialog(b, slug) {
+  if (slug !== 'wordcraft') return;
+  const d = await b.inApp(slug, async (a) => (await a.uiInspect()).dialog?.dialog || null);
+  if (!d) return;
+  await b.clickApp(600, 500);
+  await b.page.keyboard.press('Escape');
+  await b.page.waitForTimeout(300);
+}
 const missing = (slug) => !apps[slug] ? `${slug} absent de apps.json`
   : !existsSync(join(ROOT, 'vendor', slug, apps[slug].version, 'index.html')) ? `vendor/${slug} absent (npm run fetch ${slug})`
   : !browserOk ? 'navigateur introuvable (PW_CHROMIUM)' : false;
@@ -90,6 +100,7 @@ for (const [slug, c] of Object.entries(CASES)) {
       assert.equal(st.ready.appVersion, apps[slug].version);
       assert.equal(await p.textContent('#docName'), c.sample);
       await p.waitForTimeout(1500);
+      await closeAppDialog(b, slug);
       await b.inApp(slug, c.modify);
       await b.waitFor(() => window.hostState.dirty === true, 10_000);
       assert.match(await p.textContent('#statusText'), /non enregistrées/);
@@ -243,6 +254,7 @@ test('wordcraft : « Ouvrir » de l\'application → sélecteur Crafty (choisir,
     await p.click('dialog[open] button[value=ok]');
     await b.waitFor(() => window.hostState.file?.name === 'Second.docx', 15_000);
     await p.waitForTimeout(1500);
+    await closeAppDialog(b, 'wordcraft');
     await b.inApp('wordcraft', (a) => a.execute('text.insert', { text: 'Choisi ' }));
     await b.waitFor(() => window.hostState.dirty === true);
     await b.clickApp(600, 500);
@@ -952,8 +964,10 @@ test('filmcraft : médias importés depuis Crafty, projet enregistré, réouvert
     await b.host({ app: 'filmcraft', folder: folder.id });
     await b.waitFor(() => window.hostState.control === true, 60_000);
     await p.waitForTimeout(1500);
-    // Import de FilmCraft (showOpenFilePicker) → sélecteur Crafty, les deux médias.
-    b.inApp('filmcraft', (a) => a.execute('file.import').catch(() => {}));
+    // Import de FilmCraft (showOpenFilePicker) → sélecteur Crafty, les deux médias. Depuis 0.21 la commande file.import de
+    // l'API exige `paths` (plus de boîte) : on passe par son raccourci, Ctrl+I, comme un utilisateur.
+    await b.clickApp(700, 400);
+    await p.keyboard.press('Control+i');
     await p.waitForSelector('dialog[open].picker-dlg', { timeout: 15_000 });
     await p.click('dialog[open] .pk-row:has-text("Plan-e2e")');
     await p.click('dialog[open] .pk-row:has-text("Son-e2e")', { modifiers: ['Control'] });

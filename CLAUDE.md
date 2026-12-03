@@ -263,6 +263,9 @@ aucune. MailCraft 0.13.0, PhotoCraft 0.23.1, FilmCraft 0.20.1 et LightCraft 0.21
 - Interception prête aussi quand l'API expose `command()` (LightCraft) ; sa bibliothèque OPFS (`library/`, `originals/`) suit le
   compte (`data`), `thumbs/` est seulement effacé. Limite : instantané entier, 512 Mio au plus, renvoyé à chaque changement.
 Une nouvelle version d'une application vérifiée doit repasser `npm run test:e2e` avant d'être épinglée.
+**Mises à jour du 03/12/2026** (tableau dans `FINDINGS.md`) : 14 applications à jour, dont PdfCraft limitée à **0.22.0** (0.23.x :
+l'API ne répond plus au repos) et EffectCraft à **0.25.1** (0.26.0 : API cassée) ; à retenter à leur prochaine version.
+`fetch-app.mjs` / `update-app.mjs` marchent sans l'API GitHub (tags par `git ls-remote`, `SHA256SUMS.txt` de la release).
 **Mode interception (décision du 14/11/2026)** pour les applications sans pont (`mode: "intercept"` dans `apps.json`) : pas de
 `?host=parent` ; prête quand `window.wasmBindings` (ou son API) existe ; Ouvrir = sélecteur Crafty remis à son champ fichier ;
 Enregistrer = téléchargement `<a download>` ou `showSaveFilePicker` capté (`public/intercept.js`) ; réouverture depuis Crafty par

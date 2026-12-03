@@ -4,6 +4,7 @@
 // release et empreinte de l'asset donnée par l'API GitHub), le décompresse dans
 // vendor/<slug>/<version>/ et met à jour apps.json. Écrit aussi vendor/<slug>/<version>.sha256
 // (format sha256sum) pour vérifier plus tard qu'aucun fichier n'a été modifié.
+import { spawnSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,31 +27,58 @@ async function get(url, binary = false) {
   return binary ? Buffer.from(await r.arrayBuffer()) : r.json();
 }
 
-const releases = await get(`https://api.github.com/repos/${owner}/${slug}/releases?per_page=30`);
 const zipRe = new RegExp(`^${slug}-web-(.+)\\.zip$`);
-let release, asset;
-for (const r of releases) {
+const dl = (tag, name) => `https://github.com/${owner}/${slug}/releases/download/${tag}/${name}`;
+
+// Sans API : tags x.y.z du dépôt (git ls-remote), du plus récent au plus ancien ; la première release dont
+// SHA256SUMS.txt nomme un zip web est prise. L'empreinte n'est alors vérifiée que par SHA256SUMS.txt.
+async function withoutApi() {
+  let tags = [wantTag];
+  if (!wantTag) {
+    const g = spawnSync('git', ['ls-remote', '--tags', '--refs', `https://github.com/${owner}/${slug}`], { encoding: 'utf8' });
+    if (g.status !== 0) throw new Error(`git ls-remote : ${g.stderr.trim()}`);
+    tags = g.stdout.split('\n').map((l) => l.split('refs/tags/')[1]).filter((t) => /^v?\d+\.\d+\.\d+$/.test(t || ''))
+      .sort((a, b) => b.localeCompare(a, 'en', { numeric: true })).slice(0, 5);
+  }
+  for (const tag of tags) {
+    const sums = await get(dl(tag, 'SHA256SUMS.txt'), true).catch(() => null);
+    const line = sums?.toString('utf8').split('\n').map((l) => l.trim().split(/\s+/)).find(([, n]) => zipRe.test(n || ''));
+    if (!line) continue;
+    return { release: { tag_name: tag, sums: sums.toString('utf8') }, asset: { name: line[1], browser_download_url: dl(tag, line[1]) } };
+  }
+  return {};
+}
+let release, asset, releases;
+try {
+  releases = await get(`https://api.github.com/repos/${owner}/${slug}/releases?per_page=30`);
+} catch (e) {
+  // API GitHub refusée (proxy, limite de débit) : on passe par git et les téléchargements directs de la release.
+  console.warn(`API GitHub indisponible (${e.message}) : tags lus par git, SHA256SUMS.txt de la release seulement.`);
+  ({ release, asset } = await withoutApi());
+}
+for (const r of releases || []) {
   if (r.draft || (wantTag && r.tag_name !== wantTag)) continue;
   const a = r.assets.find((x) => zipRe.test(x.name));
   if (a) { release = r; asset = a; break; }
 }
 if (!asset) {
-  console.error(`Aucun zip web (${slug}-web-<version>.zip) dans les ${releases.length} dernières releases de ${owner}/${slug}${wantTag ? ` (tag ${wantTag})` : ''}. Arrêt.`);
+  console.error(`Aucun zip web (${slug}-web-<version>.zip) dans les dernières releases de ${owner}/${slug}${wantTag ? ` (tag ${wantTag})` : ''}. Arrêt.`);
   process.exit(1);
 }
 const version = asset.name.match(zipRe)[1];
-console.log(`${slug} : release ${release.tag_name}, ${asset.name} (${asset.size} octets)`);
+console.log(`${slug} : release ${release.tag_name}, ${asset.name}`);
 
 const zip = await get(asset.browser_download_url, true);
+asset.size ??= zip.length;
 const digest = sha256(zip);
 const checks = [];
 if (asset.digest) {
   if (asset.digest !== `sha256:${digest}`) throw new Error(`empreinte différente de l'API GitHub : ${asset.digest} / ${digest}`);
   checks.push('digest API GitHub');
 }
-const sums = release.assets.find((x) => x.name === 'SHA256SUMS.txt');
+const sums = release.sums ? { text: release.sums } : release.assets.find((x) => x.name === 'SHA256SUMS.txt');
 if (sums) {
-  const text = (await get(sums.browser_download_url, true)).toString('utf8');
+  const text = sums.text ?? (await get(sums.browser_download_url, true)).toString('utf8');
   const line = text.split('\n').find((l) => l.trim().endsWith(asset.name));
   if (!line) throw new Error(`${asset.name} absent de SHA256SUMS.txt`);
   if (line.trim().split(/\s+/)[0].toLowerCase() !== digest) throw new Error('SHA-256 différent de SHA256SUMS.txt');

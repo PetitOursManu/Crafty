@@ -40,17 +40,16 @@
         ]
       }
     },
-    "version": "0.21.1",
-    "tag": "v0.21.1",
-    "zip": "pdfcraft-web-0.21.1.zip",
-    "zipSize": 34367297,
-    "sha256": "fe9708d46af191aebb56f70eb32cf8b112b0b9452d17ae6ba3a8c4a8665fe748",
+    "version": "0.22.0",
+    "tag": "v0.22.0",
+    "zip": "pdfcraft-web-0.22.0.zip",
+    "zipSize": 37379269,
+    "sha256": "5da6db0d6d0d5ae517e9bb62c39eb57285f8befd81ef6555e9a807ccf5da5954",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "pdfcraft-web-0.21.1/",
-    "source": "https://github.com/storytold/pdfcraft/releases/tag/v0.21.1",
+    "stripPrefix": "pdfcraft-web-0.22.0/",
+    "source": "https://github.com/storytold/pdfcraft/releases/tag/v0.22.0",
     "tools": [
       "colors"
     ],
@@ -111,17 +110,16 @@
         ]
       }
     },
-    "version": "0.18.1",
-    "tag": "v0.18.1",
-    "zip": "wordcraft-web-0.18.1.zip",
-    "zipSize": 22536015,
-    "sha256": "3daa7c2d1f209a7eeb2527fcefa3fe31e875848fb1970d68f54edae55fe0bc9f",
+    "version": "0.19.1",
+    "tag": "v0.19.1",
+    "zip": "wordcraft-web-0.19.1.zip",
+    "zipSize": 24860696,
+    "sha256": "4124c4979e85619f00c12129b87164c841befeffafd752ab07cfe6ddc02a051a",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "wordcraft-web-0.18.1/",
-    "source": "https://github.com/storytold/wordcraft/releases/tag/v0.18.1",
+    "stripPrefix": "wordcraft-web-0.19.1/",
+    "source": "https://github.com/storytold/wordcraft/releases/tag/v0.19.1",
     "data": {
       "idb": [
         "wordcraft"
@@ -178,17 +176,16 @@
         ]
       }
     },
-    "version": "0.19.1",
-    "tag": "v0.19.1",
-    "zip": "gridcraft-web-0.19.1.zip",
-    "zipSize": 9679862,
-    "sha256": "48c5d1b101befebb3c5ba3b7a14914f01c3207934813ed07dc4251b7ae116a78",
+    "version": "0.20.0",
+    "tag": "v0.20.0",
+    "zip": "gridcraft-web-0.20.0.zip",
+    "zipSize": 14452431,
+    "sha256": "0ae1cc078775c692fcdb1f034367024d56f41cd143d9e47086f1b63796f07e4e",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "gridcraft-web-0.19.1/",
-    "source": "https://github.com/storytold/gridcraft/releases/tag/v0.19.1",
+    "stripPrefix": "gridcraft-web-0.20.0/",
+    "source": "https://github.com/storytold/gridcraft/releases/tag/v0.20.0",
     "tools": [
       "colors"
     ],
@@ -235,17 +232,16 @@
         "field": "png"
       }
     },
-    "version": "0.18.1",
-    "tag": "v0.18.1",
-    "zip": "deckcraft-web-0.18.1.zip",
-    "zipSize": 11910503,
-    "sha256": "3196e537fcfab538aaa2e88584bc74e29bb584459b916ab584ac22fbafe32db5",
+    "version": "0.20.0",
+    "tag": "v0.20.0",
+    "zip": "deckcraft-web-0.20.0.zip",
+    "zipSize": 14201850,
+    "sha256": "43df09982a8472b7abf3519b9018c049f3b5024e77f7983ed7fd9644860e0551",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "deckcraft-web-0.18.1/",
-    "source": "https://github.com/storytold/deckcraft/releases/tag/v0.18.1",
+    "stripPrefix": "deckcraft-web-0.20.0/",
+    "source": "https://github.com/storytold/deckcraft/releases/tag/v0.20.0",
     "tools": [
       "colors"
     ],
@@ -293,17 +289,16 @@
         "field": "data"
       }
     },
-    "version": "0.20.1",
-    "tag": "v0.20.1",
-    "zip": "cadcraft-web-0.20.1.zip",
-    "zipSize": 11420690,
-    "sha256": "300e870c50b66d371055915ba95e3ddbfd4c45431466d5214743b5dcab95a0e1",
+    "version": "0.21.0",
+    "tag": "v0.21.0",
+    "zip": "cadcraft-web-0.21.0.zip",
+    "zipSize": 17897992,
+    "sha256": "196dcb94489b088079790378ee331765d7abf4738da262563ceb08019b408ee3",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "cadcraft-web-0.20.1/",
-    "source": "https://github.com/storytold/cadcraft/releases/tag/v0.20.1",
+    "stripPrefix": "cadcraft-web-0.21.0/",
+    "source": "https://github.com/storytold/cadcraft/releases/tag/v0.21.0",
     "tools": [
       "calculator",
       "converter",
@@ -322,16 +317,12 @@
     "imports": [
       "fig",
       "jam",
-      "penpot",
-      "sketch",
       "svg",
       "png",
       "jpg",
       "jpeg",
       "webp",
       "gif",
-      "tif",
-      "tiff",
       "json"
     ],
     "prefKeys": [],
@@ -355,17 +346,16 @@
         ]
       }
     },
-    "version": "0.18.1",
-    "tag": "v0.18.1",
-    "zip": "figcraft-web-0.18.1.zip",
-    "zipSize": 10534024,
-    "sha256": "2fbeb93f5022b0a7cc9d8528f1ed7e2b54c94d213ef79e65128aa898c399f02b",
+    "version": "0.19.0",
+    "tag": "v0.19.0",
+    "zip": "figcraft-web-0.19.0.zip",
+    "zipSize": 12602506,
+    "sha256": "db0ac66af79f44a65d6f797d9687b82f0318f1d8d0e82f0ed6902d4874658302",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "figcraft-web-0.18.1/",
-    "source": "https://github.com/storytold/figcraft/releases/tag/v0.18.1",
+    "stripPrefix": "figcraft-web-0.19.0/",
+    "source": "https://github.com/storytold/figcraft/releases/tag/v0.19.0",
     "tools": [
       "colors",
       "converter"
@@ -489,17 +479,16 @@
       "wmf",
       "psd"
     ],
-    "version": "0.24.1",
-    "tag": "v0.24.1",
-    "zip": "vectorcraft-web-0.24.1.zip",
-    "zipSize": 38342892,
-    "sha256": "de31befd175476f252e3563b4b1fdc6c887d5842b33fb7d1f5fdf007dc7633aa",
+    "version": "0.25.2",
+    "tag": "v0.25.2",
+    "zip": "vectorcraft-web-0.25.2.zip",
+    "zipSize": 68748719,
+    "sha256": "34c2d50ea1a6638191a45b8805610a26dd0a29327f1e8f8d42e190f752f900ec",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "vectorcraft-web-0.24.1/",
-    "source": "https://github.com/storytold/vectorcraft/releases/tag/v0.24.1",
+    "stripPrefix": "vectorcraft-web-0.25.2/",
+    "source": "https://github.com/storytold/vectorcraft/releases/tag/v0.25.2",
     "control": {
       "open": {
         "command": "document.open",
@@ -593,17 +582,16 @@
         ]
       }
     },
-    "version": "0.21.1",
-    "tag": "v0.21.1",
-    "zip": "lightcraft-web-0.21.1.zip",
-    "zipSize": 74569049,
-    "sha256": "57147383a46eaab3b0cc036acf9443b221450c6a19f5dc303ae165bb9678b8cb",
+    "version": "0.22.0",
+    "tag": "v0.22.0",
+    "zip": "lightcraft-web-0.22.0.zip",
+    "zipSize": 79720557,
+    "sha256": "396e1bc37c89a9066aa11ecc7362aea3842fd9c4cb85c9f8d6e1f2143cd23d28",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "lightcraft-web-0.21.1/",
-    "source": "https://github.com/storytold/lightcraft/releases/tag/v0.21.1",
+    "stripPrefix": "lightcraft-web-0.22.0/",
+    "source": "https://github.com/storytold/lightcraft/releases/tag/v0.22.0",
     "tools": [
       "colors"
     ],
@@ -617,17 +605,16 @@
       "ecproj"
     ],
     "imports": [],
-    "version": "0.24.1",
-    "tag": "v0.24.1",
-    "zip": "effectcraft-web-0.24.1.zip",
-    "zipSize": 22524556,
-    "sha256": "8adc985f345d73207abc69a27938905aba1729b63c6c9b332d0244a7567424f1",
+    "version": "0.25.1",
+    "tag": "v0.25.1",
+    "zip": "effectcraft-web-0.25.1.zip",
+    "zipSize": 24827875,
+    "sha256": "0c11cb4f720d71a0d71e172aac21c6ccbf172d304fd64b1b400b425ee82e4f02",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "effectcraft-web-0.24.1/",
-    "source": "https://github.com/storytold/effectcraft/releases/tag/v0.24.1",
+    "stripPrefix": "effectcraft-web-0.25.1/",
+    "source": "https://github.com/storytold/effectcraft/releases/tag/v0.25.1",
     "control": {
       "open": {
         "fetch": "addFile",
@@ -682,17 +669,16 @@
     ],
     "prefKeys": [],
     "control": {},
-    "version": "0.20.1",
-    "tag": "v0.20.1",
-    "zip": "designcraft-web-0.20.1.zip",
-    "zipSize": 27265672,
-    "sha256": "50fb2bebce1f48065318953393626b84b25cd1736c556e523275dadc46ae6906",
+    "version": "0.22.0",
+    "tag": "v0.22.0",
+    "zip": "designcraft-web-0.22.0.zip",
+    "zipSize": 32451081,
+    "sha256": "8c7359147ee37299e06c3b3a1bac14bdae28abe1f69f6c0a05522358959ddaa9",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "designcraft-web-0.20.1/",
-    "source": "https://github.com/storytold/designcraft/releases/tag/v0.20.1",
+    "stripPrefix": "designcraft-web-0.22.0/",
+    "source": "https://github.com/storytold/designcraft/releases/tag/v0.22.0",
     "tools": [
       "converter",
       "colors"
@@ -790,17 +776,16 @@
       "egui_memory_ron"
     ],
     "control": {},
-    "version": "0.20.1",
-    "tag": "v0.20.1",
-    "zip": "soundcraft-web-0.20.1.zip",
-    "zipSize": 7179733,
-    "sha256": "ca7c03c53cf4b7ec9ae26ef2cbde5d86566d006127040fe694fb95f9773a34e4",
+    "version": "0.21.0",
+    "tag": "v0.21.0",
+    "zip": "soundcraft-web-0.21.0.zip",
+    "zipSize": 11978345,
+    "sha256": "ab702786b24d2fcfde729825b606500f7ff602bd5c41552599e052a82eadd4e7",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "soundcraft-web-0.20.1/",
-    "source": "https://github.com/storytold/soundcraft/releases/tag/v0.20.1",
+    "stripPrefix": "soundcraft-web-0.21.0/",
+    "source": "https://github.com/storytold/soundcraft/releases/tag/v0.21.0",
     "repo": "storytold/soundcraft"
   },
   "craft-anything": {
@@ -883,17 +868,16 @@
       "save": "file.save",
       "projectMedia": "\"path\"\\s*:\\s*\"/files/((?:[^\"\\\\]|\\\\.)+)\""
     },
-    "version": "0.20.1",
-    "tag": "v0.20.1",
-    "zip": "filmcraft-web-0.20.1.zip",
-    "zipSize": 15630847,
-    "sha256": "1cf3072e3f3b6535fcd024d6f6ab2a16cf7776345d868037dc630de0ad0dbbb8",
+    "version": "0.21.0",
+    "tag": "v0.21.0",
+    "zip": "filmcraft-web-0.21.0.zip",
+    "zipSize": 23520826,
+    "sha256": "7d4106842646bcd68401a7ccab31cf129e2c3171ed7c18a58a5dfca891869a1f",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "filmcraft-web-0.20.1/",
-    "source": "https://github.com/storytold/filmcraft/releases/tag/v0.20.1",
+    "stripPrefix": "filmcraft-web-0.21.0/",
+    "source": "https://github.com/storytold/filmcraft/releases/tag/v0.21.0",
     "tools": [
       "colors"
     ],
@@ -901,18 +885,17 @@
   },
   "mailcraft": {
     "enabled": true,
-    "version": "0.13.0",
-    "tag": "v0.13.0",
-    "zip": "mailcraft-web-0.13.0.zip",
-    "zipSize": 12455221,
-    "sha256": "9d52701cd064808ff1829d5e7852d6b984554073d4b956d419b045a028f17adc",
+    "version": "0.16.0",
+    "tag": "v0.16.0",
+    "zip": "mailcraft-web-0.16.0.zip",
+    "zipSize": 16593852,
+    "sha256": "be71f9230ac23029e5ff2c9d0d5958bec9f015b348f546c56660821954fcc4cd",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "mailcraft-web-0.13.0/",
+    "stripPrefix": "mailcraft-web-0.16.0/",
     "repo": "ucs-care-group/mailcraft",
-    "source": "https://github.com/ucs-care-group/mailcraft/releases/tag/v0.13.0",
+    "source": "https://github.com/ucs-care-group/mailcraft/releases/tag/v0.16.0",
     "name": "MailCraft",
     "description": "Messagerie : boîte gardée par compte, import eml, mbox, pst, ics, vcf ; export eml, mbox, ics, vcf",
     "category": "office",
@@ -941,18 +924,17 @@
   },
   "solidcraft": {
     "enabled": true,
-    "version": "0.44.1",
-    "tag": "v0.44.1",
-    "zip": "solidcraft-web-0.44.1.zip",
-    "zipSize": 61634177,
-    "sha256": "19a6fa0b078e4e03047e00d2e315f5e6f464996ca9944952e0614a049c633b84",
+    "version": "0.54.1",
+    "tag": "v0.54.1",
+    "zip": "solidcraft-web-0.54.1.zip",
+    "zipSize": 88196915,
+    "sha256": "fa6099bd609df1b20918662f1784d3fecfd0c0625f5812d36b7d4152ad71d37e",
     "sha256Source": [
-      "digest API GitHub",
       "SHA256SUMS.txt"
     ],
-    "stripPrefix": "solidcraft-web-0.44.1/",
+    "stripPrefix": "solidcraft-web-0.54.1/",
     "repo": "tangency-labs/solidcraft",
-    "source": "https://github.com/tangency-labs/solidcraft/releases/tag/v0.44.1",
+    "source": "https://github.com/tangency-labs/solidcraft/releases/tag/v0.54.1",
     "name": "SolidCraft",
     "description": "CAO paramétrique 3D",
     "category": "3d",

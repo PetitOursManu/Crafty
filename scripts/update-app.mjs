@@ -22,13 +22,20 @@ const apps = JSON.parse(before);
 const headers = { 'User-Agent': 'craft-host-update', Accept: 'application/vnd.github+json' };
 if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
 
+function lastTag(repo) {
+  const g = spawnSync('git', ['ls-remote', '--tags', '--refs', `https://github.com/${repo}`], { encoding: 'utf8' });
+  return g.status === 0 ? g.stdout.split('\n').map((l) => l.split('refs/tags/')[1]).filter((t) => /^v?\d+\.\d+\.\d+$/.test(t || ''))
+    .sort((x, y) => y.localeCompare(x, 'en', { numeric: true }))[0] : null;
+}
+
 if (!slug) {
   // Tour des applications : dernière release publiée de chaque dépôt.
   for (const [s, a] of Object.entries(apps)) {
     const repo = a.repo || `storytold/${s}`;
-    const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers });
-    const latest = r.ok ? (await r.json()).tag_name : `? (${r.status})`;
-    const flag = r.ok && latest !== a.tag ? '  ← nouvelle version' : '';
+    const r = await fetch(`https://api.github.com/repos/${repo}/releases/latest`, { headers }).catch(() => ({ ok: false, status: 'réseau' }));
+    // API refusée (proxy, limite de débit) : plus haut tag x.y.z du dépôt, lu par git (une release web n'est pas garantie).
+    const latest = r.ok ? (await r.json()).tag_name : (lastTag(repo) || `? (${r.status})`);
+    const flag = latest !== a.tag && !latest.startsWith('?') ? '  ← nouvelle version' : '';
     console.log(`${s.padEnd(16)} ${(a.enabled === false ? '(désactivée) ' : '').padEnd(13)}${String(a.tag).padEnd(10)} dernière : ${latest}${flag}`);
   }
   process.exit(0);
@@ -53,7 +60,9 @@ if (skipE2e) {
   const e = spawnSync(process.execPath, ['--test', '--test-concurrency=1', `--test-name-pattern=${slug}`, join('e2e', 'apps.e2e.mjs')],
     { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] });
   process.stdout.write(e.stdout || '');
-  const ran = Number(/ℹ tests (\d+)/.exec(e.stdout || '')?.[1] || 0), skipped = Number(/ℹ skipped (\d+)/.exec(e.stdout || '')?.[1] || 0);
+  // Compteurs du rapporteur « spec » (ℹ tests 2, terminal) ou TAP (# tests 2, sortie redirigée).
+  const count = (k) => Number(new RegExp(`^(?:ℹ|#) ${k} (\\d+)`, 'm').exec(e.stdout || '')?.[1] || 0);
+  const ran = count('tests'), skipped = count('skipped');
   if (e.status !== 0) await restore('tests e2e en échec');
   if (ran - skipped === 0) await restore(`aucun test e2e pour ${slug} : ajoutez son cas dans e2e/apps.e2e.mjs (CLAUDE.md), ou relancez avec --skip-e2e`);
   console.log(`${ran - skipped} test(s) e2e réussi(s).`);

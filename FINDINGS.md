@@ -451,6 +451,32 @@ Toutes vérifiées dans Chrome (page hôte réelle, CSP stricte, tests e2e dédi
   changement ; les originaux importés depuis Crafty y sont comptés une seconde fois dans le quota.
 - `<link rel="icon" href="data:,">` de son `index.html` : refusé par la CSP (`img-src 'self'`), sans effet.
 
+## Mises à jour du 03/12/2026
+
+Relevé : `node scripts/update-app.mjs` (l'API GitHub est refusée depuis l'environnement de travail : repli ajouté, tags lus par
+`git ls-remote`, zip et `SHA256SUMS.txt` pris dans la release ; `sha256Source` vaut alors `["SHA256SUMS.txt"]` seul). Chaque
+version a passé ses tests e2e avant d'être épinglée (`update-app.mjs`), puis `npm run test:e2e` complet.
+
+| Application | Avant | Après | Remarques |
+|---|---|---|---|
+| WordCraft | 0.18.1 | 0.19.1 | Fenêtre « Get the Missing Fonts » à l'ouverture d'un document dont une police manque (Aptos) : elle garde le clavier (Ctrl+S sans effet tant qu'elle est ouverte). Échap la ferme ; `uiInspect().dialog.dialog === "fontDownload"`. Case « Don't show this again » (réglage `wordcraft.ui`, suivi par compte). Correcteur intégré (`review.*`, `proof.*`). |
+| PdfCraft | 0.21.1 | **0.22.0** | **0.23.1 et 0.23.2 refusées** : l'API (`?control`) ne répond plus tant que l'application ne redessine pas, et elle ne redessine plus au repos ; seule une vraie saisie (souris, clavier) la réveille, pas un événement synthétique (vérifié). Sauvegarde automatique, thème et assistant bloqués. 0.22.0 répond (128 ms). À revérifier à chaque version ; à signaler à storytold/pdfcraft. |
+| GridCraft | 0.19.1 | 0.20.0 | |
+| DeckCraft | 0.18.1 | 0.20.0 | |
+| CadCraft | 0.20.1 | 0.21.0 | |
+| FigCraft | 0.18.1 | 0.19.0 | Dans le navigateur, plus d'import Sketch ni Penpot, ni de TIFF/EXR/TGA… (HOSTING.md) : retirés de `imports`. Nouveau : enregistrements confirmés (`&save=managed` : `save` avec `id`, `saved`, `failed` après 30 s), **non utilisé** par Crafty pour l'instant. |
+| VectorCraft | 0.24.1 | 0.25.2 | Worker de plug-ins à nom non haché (`vectorcraft-plugin-worker*.js`) : servi en `no-cache` (règle `HASHED` existante). |
+| LightCraft | 0.21.1 | 0.22.0 | |
+| EffectCraft | 0.24.1 | **0.25.1** | **0.26.0 refusée** : `window.effectcraft.request` appelle `__wbindgen_malloc_command_export`, absent du wasm (erreur à chaque commande). |
+| DesignCraft | 0.20.1 | 0.22.0 | |
+| SoundCraft | 0.20.1 | 0.21.0 | Expose maintenant `window.soundcraft` (craft-web-api) : thème ou enregistrement par l'API possibles, **non exploités**. |
+| FilmCraft | 0.20.1 | 0.21.0 | `file.import` de l'API exige `paths` (n'ouvre plus la boîte) : le test passe par Ctrl+I. |
+| MailCraft | 0.13.0 | 0.16.0 | |
+| SolidCraft | 0.44.1 | 0.54.1 | |
+
+Sans nouvelle version : PhotoCraft 0.23.1, TextureCraft 0.6.1, MaterialCraft 0.4.1, Craft Anything 0.6.1. Catalogue
+getartcraft.com non consulté (refusé par le réseau de l'environnement de travail) : une application nouvelle n'aurait pas été vue.
+
 ## Non vérifié
 
 - Firefox et Safari.

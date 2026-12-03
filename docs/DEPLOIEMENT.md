@@ -140,6 +140,11 @@ Ce que fait le script :
 Vérifié : SolidCraft 0.41.0 → 0.44.1 le 17/11/2026 (test réussi, version épinglée), et en échec sur un tag
 inexistant (`apps.json` intact).
 
+Sans accès à l'API GitHub (réseau filtré, limite de débit), les deux scripts se replient sur `git ls-remote` (tags) et les
+téléchargements directs de la release ; l'empreinte n'est alors vérifiée que par `SHA256SUMS.txt` (`sha256Source`).
+Vérifié le 03/12/2026 : 14 mises à jour, dont 3 refusées par les tests puis remplacées par la version précédente qui
+marche (PdfCraft 0.22.0, EffectCraft 0.25.1) ou par un test corrigé (FilmCraft 0.21.0) ; détail dans `FINDINGS.md`.
+
 Ensuite : committer `apps.json`, puis redéployer. Sessions et fichiers sont dans `/data`, donc personne n'est déconnecté.
 Revenir en arrière, c'est remettre l'ancienne version dans `apps.json`.
 
