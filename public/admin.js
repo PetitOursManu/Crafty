@@ -1,5 +1,6 @@
 // Administration : comptes, applications par compte, réglages (inscription, invités, versions, quotas), journal.
 import { renderAi } from '/admin-ai.js';
+import { renderCorrecty } from '/admin-correcty.js';
 import { renderSystem } from '/admin-system.js';
 import { api, h, icon, toast, dialog, confirmDialog, openMenu, menuAt, appTile, formatSize, formatDateTime, accountButton, syncTheme } from '/ui.js';
 import { t, translateDom } from '/i18n.js';
@@ -18,7 +19,7 @@ function tempPassword() {
 const fail = (title) => (e) => toast({ type: 'error', title, detail: e.message });
 
 // ---------- Onglets ----------
-const TABS = ['users', 'settings', 'ai', 'system', 'audit'];
+const TABS = ['users', 'settings', 'ai', 'correcty', 'system', 'audit'];
 function selectTab(name) {
   for (const tb of TABS) {
     const on = tb === name;
@@ -30,6 +31,7 @@ function selectTab(name) {
   history.replaceState(null, '', `#${name}`);
   if (name === 'audit') loadAudit();
   if (name === 'ai') renderAi($('ai'), users);
+  if (name === 'correcty') renderCorrecty($('correcty'), users);
   if (name === 'system') renderSystem($('system')).catch(fail(t('Chargement impossible')));
 }
 for (const tb of TABS) {

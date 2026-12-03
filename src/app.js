@@ -14,6 +14,7 @@ import { adminRoutes, createAdmin } from './admin.js';
 import { prefsRoutes } from './prefs.js';
 import { createAppData } from './appdata.js';
 import { createAi } from './ai.js';
+import { createCorrecty } from './correcty.js';
 import { sharesRoutes } from './shares.js';
 import { i18nMiddleware } from './i18n.js';
 import { createTwoFactor } from './twofactor.js';
@@ -45,6 +46,7 @@ export function createApp({
   cookieSecure = process.env.COOKIE_SECURE === '1',
   quiet = false,
   aiOptions = null, // essais : fetchImpl, secret (sinon CRAFTY_SECRET)
+  correctyOptions = null, // essais : fetchImpl, secret (sinon CRAFTY_SECRET)
   twoFactorOptions = null, // essais : secret (sinon CRAFTY_SECRET)
   ssoOptions = null, // essais : secret, dashyUrl, origin (sinon SSO_SHARED_SECRET, SSO_DASHY_URL, PUBLIC_ORIGIN)
   kosmyOptions = null, // essais : fetchImpl, secret, origin (sinon fetch, CRAFTY_SECRET, PUBLIC_ORIGIN)
@@ -59,6 +61,7 @@ export function createApp({
   const files = createFiles({ db, dataDir, log, settings: db.settings });
   const appData = createAppData({ db, dataDir });
   const ai = createAi({ db, log, ...(aiOptions || {}) });
+  const correcty = createCorrecty({ db, log, ...(correctyOptions || {}) });
   const twofa = createTwoFactor({ db, log, auth, ...(twoFactorOptions || {}) });
   const sso = createSso({ db, log, auth, settings: db.settings, cookieSecure, ...(ssoOptions || {}) });
   const admin = createAdmin({ db, auth, files, appData, log, apps, twofa, sso,
@@ -208,6 +211,7 @@ export function createApp({
   appData.routes(app, { requireUser: auth.requireUser, allowedApps, apps, usage: files.usage });
   sharesRoutes(app, { db, files, log, settings: db.settings, requireUser: auth.requireUser, json });
   ai.routes(app, { requireUser: auth.requireUser, requireAdmin: auth.requireAdmin, json: express.json({ limit: '8mb' }) });
+  correcty.routes(app, { requireUser: auth.requireUser, requireAdmin: auth.requireAdmin, json: express.json({ limit: '1mb' }) });
   twofa.routes(app, { json, requireUser: auth.requireUser });
   sso.routes(app, { json });
   kosmy.routes(app, { json, requireUser: auth.requireUser, requireAdmin: auth.requireAdmin });

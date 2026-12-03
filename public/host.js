@@ -789,7 +789,7 @@ async function main() {
   t0 = performance.now();
   iframe.src = `/apps/${slug}/?${src.toString().replace(/=(&|$)/g, '$1')}`;
   if (intercept()) waitInterceptReady();
-  mountBarTools($('barTools'), app.tools || []); // calculatrice, unités, couleurs (apps.json)
+  mountBarTools($('barTools'), app.tools || [], { slug, api: () => iframe.contentWindow?.[slug], guest: state.guest }); // calculatrice, unités, couleurs, Correcty (apps.json)
   if (!state.guest) mountAgent({ button: $('agentBtn'), onBusy: (v) => { state.agentBusy = v; }, context: () => ({ page: 'app', app: slug, appName: app.name, document: state.file?.name || null, hasApi: agentApi() }), tools: hostTools({
     slug, appName: app.name, api: () => iframe.contentWindow?.[slug], hasApi: agentApi, docName: () => state.file?.name || '', file: () => state.file,
     status: () => $('statusText').textContent, save: agentSave,

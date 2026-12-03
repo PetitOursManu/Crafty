@@ -120,3 +120,36 @@ body.agent-open .calc { right: 416px; }
 .col-recent { display: flex; flex-wrap: wrap; gap: 5px; }
 .col-recent:empty { display: none; }
 .col-chip { width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--line-2); cursor: pointer; padding: 0; }
+
+/* Correcty (correcty.js) : correction et reformulation. Catégories distinguées par la couleur et le style du soulignement. */
+.calc.cy { width: 380px; max-height: calc(100vh - 80px); overflow: auto; }
+.cy-area { width: 100%; resize: vertical; font: inherit; font-size: 14px; line-height: 1.45; padding: 8px 10px; border-radius: 12px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg); box-sizing: border-box; }
+.cy-area[hidden] { display: none; }
+.cy-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
+.cy-tabs button { border: 0; background: none; color: var(--fg-2); font: inherit; font-weight: 600; padding: 6px 10px; cursor: pointer; border-bottom: 2px solid transparent; }
+.cy-tabs button[aria-selected=true] { color: var(--accent); border-bottom-color: var(--accent); }
+.cy-tabs button[hidden] { display: none; }
+.cy-pane { display: flex; flex-direction: column; gap: 8px; }
+.cy-pane[hidden] { display: none; }
+.cy-actions { flex-wrap: wrap; gap: 6px; align-items: center; }
+.cy-actions select { margin-left: auto; max-width: 150px; }
+.cy-status { margin: 0; font-size: 13px; }
+.cy-status:empty { display: none; }
+.cy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cy-item { border: 1px solid var(--line); border-left: 4px solid var(--cy, var(--line)); border-radius: 12px; padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; }
+.cy-orthographe { --cy: #d12f2f; } .cy-grammaire { --cy: #d97706; } .cy-ponctuation, .cy-typographie { --cy: #2563eb; } .cy-style { --cy: #7c3aed; }
+.cy-go { border: 0; background: none; padding: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.cy-cat { font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--cy); }
+.cy-ctx { font-size: 13px; color: var(--fg-2); overflow-wrap: anywhere; }
+.cy-ctx mark { background: none; color: var(--fg); font-weight: 600; text-decoration: underline wavy var(--cy); text-underline-offset: 3px; }
+.cy-ponctuation .cy-ctx mark, .cy-typographie .cy-ctx mark { text-decoration-style: dotted; }
+.cy-style .cy-ctx mark { text-decoration-style: dashed; }
+.cy-msg { margin: 0; font-size: 13px; }
+.cy-reps { display: flex; flex-wrap: wrap; gap: 4px; }
+.cy-rep { font-weight: 600; }
+.cy-modes { display: flex; flex-wrap: wrap; gap: 6px; }
+.cy-hint { margin: 0; font-size: 13px; }
+.cy-rewrite { display: flex; flex-direction: column; gap: 6px; }
+.cy-warn { margin: 0; font-size: 13px; color: var(--warn); }
+@media (max-width: 600px) { .calc.cy { left: 16px; width: auto; } }

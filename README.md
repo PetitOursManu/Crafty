@@ -104,6 +104,20 @@ mêmes prérequis que l'admin dans le Board (le compte Board de celui qui agit r
   désactivé ne se connecte pas.
 - Garde-fous : on ne se retire ni ses propres droits d'administration ni son propre accès, et il reste toujours un administrateur actif.
 
+## Correcty (correcteur de français)
+
+[Correcty](https://github.com/PetitOursManu/Correcty) s'intègre dans WordCraft, MailCraft et DeckCraft (bouton **Correcty** dans la
+barre du haut). Réglage dans *Administration → Correcty* : adresse du serveur Correcty et **jeton d'intégration** (un des jetons de
+son `APP_ACCESS_TOKEN`, de préférence dédié à Crafty), comptes autorisés, bouton *Tester la connexion*. Le jeton est scellé par
+`CRAFTY_SECRET` et ne quitte jamais le serveur : le navigateur passe par `/api/correcty/*`, que Crafty relaie.
+
+- **WordCraft** : le document est vérifié paragraphe par paragraphe ; cliquer sur une remarque sélectionne le passage, une
+  proposition le remplace (mise en forme du reste conservée). *Relecture IA* et *Reformuler* (Corriger, Plus clair, FALC, Formel,
+  Amical, Concis) si l'IA est active sur Correcty ; la reformulation remplace la sélection.
+- **MailCraft, DeckCraft** (pas d'accès à leur texte) : zone où coller le texte, corrections appliquées dans la zone, puis *Copier*.
+
+Détails et quotas : `docs/DEPLOIEMENT.md` § 11.
+
 ## Installer sur Coolify
 
 L'image est prête et essayée en local (santé, arrêt propre, redémarrage sans perte, sauvegarde et restauration). Les

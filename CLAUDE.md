@@ -22,7 +22,7 @@ commandes, inutile de tout expliquer, mais dis-moi clairement ce qui est vérifi
   sessions, verrouillage), `files.js` (dossiers, fichiers, versions, quotas), `admin.js`, `static.js` (MIME, compression, CSP),
   `db.js` (schéma SQLite), `log.js` (journal fail2ban + audit, rotation), `static-rules.js` (MIME, ETag, extensions compressibles),
   `backup.js` (instantanés de la base), `secrets.js` (chiffrement par `CRAFTY_SECRET`), `totp.js` + `twofactor.js` (double authentification),
-  `sso.js` (Dashy), `kosmy-board.js` (connexion avec Kosmy Board, OpenID Connect), `kosmy-admin.js` (admin dans Kosmy Board), `kosmy-users.js` (utilisateurs gérés par Kosmy Board). Données dans `DATA_DIR` (défaut `./data`, ignoré par git).
+  `sso.js` (Dashy), `kosmy-board.js` (connexion avec Kosmy Board, OpenID Connect), `kosmy-admin.js` (admin dans Kosmy Board), `kosmy-users.js` (utilisateurs gérés par Kosmy Board), `correcty.js` (relais vers Correcty). Données dans `DATA_DIR` (défaut `./data`, ignoré par git).
 - Logo : source `assets/crafty-logo-source.webp`, déclinaisons dans `public/brand/` (favicon, icônes, manifeste web).
 - Interface (`public/`) : `intercept.js` (interceptions dans l'iframe), `login.*`, `index.html` + `explorer.*` (accueil = applications + explorateur de fichiers),
   `host.*` (page hôte de production ; journal et outils seulement pour un admin avec `?debug`), `admin.*`, `ui.*` (composants
@@ -155,6 +155,14 @@ charge pas l'application et propose celles qui le lisent.
   `host-agent.js`, commandes de `window.<app>`) ; message système composé par le serveur ; suppressions confirmées par un clic ;
   applications sans API : agent limité (enregistrer, renommer, répondre). Conversations non stockées ; consommation par compte
   (table `ai_usage`).
+- Correcty (03/12/2026, `src/correcty.js`, `public/correcty.js`, `public/admin-correcty.js`) : correcteur de français auto-hébergé
+  (PetitOursManu/Correcty : LanguageTool + LLM facultatif ; API `/api/check`, `/api/analyze`, `/api/rewrite`, `/api/config`, jeton
+  `Authorization: Bearer`). Le serveur Crafty relaie (`/api/correcty/*`) : adresse et jeton réglés dans *Administration → Correcty*
+  (clé `correcty` de `settings`, jeton scellé par `CRAFTY_SECRET`, jamais renvoyé), comptes autorisés (admins toujours, jamais
+  invité), en-tête `X-Correcty-Client` = empreinte du compte (quota par compte chez Correcty), aucun texte stocké ni journalisé.
+  Outil de barre `correcty` (WordCraft, MailCraft, DeckCraft). WordCraft : paragraphes lus par `docInspect()`, fautes placées par
+  `select.range` (**`off` en octets UTF-8**, vérifié sur 0.19.1), « Accepter » = sélection + `text.insert` (refusé si le paragraphe a
+  changé), « Reformuler » remplace la sélection (`paragraphs: true` si plusieurs lignes). Autres applications : zone de texte.
 - Outils de la barre du haut par application : `tools` dans `apps.json` : `calculator`, `converter` (unités), `colors` (bouton « Pipette » : HEX/RVB/TSL/CMJN,
   pipette EyeDropper, contraste) ; un seul panneau ouvert ; rien n'est envoyé au serveur.
 - Corbeille (15/11/2026) : supprimer = `deleted_at` (+ `trash_root` pour l'entrée choisie ; le contenu d'un dossier part et revient

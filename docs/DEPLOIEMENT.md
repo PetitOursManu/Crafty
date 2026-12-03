@@ -232,7 +232,39 @@ ne peuvent pas poser (pas de connexion forcée au compte d'un autre). Le rôle n
 Vérifié par les tests (`test/sso.test.js`) avec des jetons signés comme le ferait Dashy. **Non vérifié avec une vraie
 instance de Dashy.**
 
-## 11. Liste de mise en service
+## 11. Correcty (correcteur de français)
+
+Crafty relaie les demandes de correction vers votre serveur [Correcty](https://github.com/PetitOursManu/Correcty) : le
+navigateur ne parle qu'à Crafty, et le jeton de Correcty reste sur le serveur Crafty.
+
+Côté Correcty :
+
+- ajouter un jeton dédié à Crafty dans `APP_ACCESS_TOKEN` (plusieurs jetons séparés par des virgules ;
+  `openssl rand -base64 32`). Le retirer suffit à couper Crafty sans toucher aux autres postes ;
+- aucun réglage CORS : c'est le serveur Crafty qui appelle Correcty, pas le navigateur.
+
+Côté Crafty, *Administration → Correcty* :
+
+- **Adresse** : vue depuis le conteneur Crafty. Soit l'adresse publique (`https://correcty…`), soit, si les deux
+  ressources partagent un réseau Docker dans Coolify, `http://<service app de Correcty>:3000` (le trafic ne sort pas du VPS) ;
+- **Jeton d'intégration** : scellé par `CRAFTY_SECRET` comme les clés d'IA, jamais renvoyé au navigateur. Sans
+  `CRAFTY_SECRET`, il est gardé en clair (la page le signale) ;
+- **Comptes autorisés** : tous ou une liste (les administrateurs toujours, jamais le mode invité) ;
+- **Tester la connexion** : `/api/health` (LanguageTool, IA) puis `/api/config` avec le jeton.
+
+Quotas : Correcty limite le débit par IP **et** par poste (`X-Correcty-Client`). Tous les comptes Crafty arrivent de la
+même IP ; Crafty envoie donc un identifiant de poste par compte (empreinte de son numéro), si bien que chaque compte a son
+propre quota. Les échecs d'authentification restent comptés pour l'IP du serveur Crafty : un jeton faux répété peut la
+bloquer 15 minutes (`AUTH_FAILURES_PER_15_MIN`).
+
+Dans les applications : bouton **Correcty** dans la barre du haut de WordCraft, MailCraft et DeckCraft (`tools` dans
+`apps.json`). WordCraft : le document est lu et corrigé directement (API de l'application) ; les autres : une zone de texte
+où coller le texte, puis copier le résultat.
+
+Vérifié par les tests (`test/correcty.test.js`, et `e2e` avec un faux serveur Correcty qui reprend ses routes et ses
+formats). **Non vérifié avec une vraie instance de Correcty.**
+
+## 12. Liste de mise en service
 
 1. Ressource Coolify, volume `/data`, domaine, variables (§ 2, § 4).
 2. Premier déploiement : vérifier que la sonde de santé passe au vert.
@@ -242,3 +274,4 @@ instance de Dashy.**
 6. Activer la double authentification sur le compte administrateur.
 7. fail2ban (§ 7), puis sauvegarde hors du VPS (§ 5) avec un essai de restauration.
 8. SSO Dashy si souhaité (§ 10).
+9. Correcty si souhaité (§ 11) : jeton dédié ajouté à `APP_ACCESS_TOKEN`, puis *Tester la connexion*.

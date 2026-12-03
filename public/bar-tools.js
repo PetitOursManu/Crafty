@@ -1,5 +1,5 @@
 // Outils de la barre du haut d'une application (tools dans apps.json) : calculatrice, convertisseur d'unités, couleurs.
-// Un seul panneau ouvert à la fois ; Échap le ferme. Rien n'est envoyé au serveur.
+// Un seul panneau ouvert à la fois ; Échap le ferme. Rien n'est envoyé au serveur (sauf Correcty, public/correcty.js).
 import { h, icon } from '/ui.js';
 import { mountCalculator, formatNumber, decimal, calcError } from '/calculator.js';
 import { evaluate } from '/calc-eval.js';
@@ -180,13 +180,15 @@ export function mountColors(button) {
   return wire(button, t('Pipette'), 'pipette', p, () => { if ('EyeDropper' in window) pick(); else text.focus(); });
 }
 
-// Boutons de la barre selon l'application.
-const TOOLS = { calculator: (b) => mountCalculator(b), converter: mountConverter, colors: mountColors };
-export function mountBarTools(container, tools = []) {
+// Boutons de la barre selon l'application. ctx : { slug, api, guest } (Correcty : compte connecté seulement, bouton
+// montré si l'admin l'a activé pour ce compte ; module chargé à la demande).
+const TOOLS = { calculator: (b) => mountCalculator(b), converter: mountConverter, colors: mountColors,
+  correcty: (b, ctx) => { b.hidden = true; if (!ctx.guest) import('/correcty.js').then((m) => m.mountCorrecty(b, ctx)).catch(() => {}); } };
+export function mountBarTools(container, tools = [], ctx = {}) {
   for (const t of tools) {
     if (!TOOLS[t]) continue;
     const b = h('button', { type: 'button', class: 'btn agent-btn', dataset: { tool: t } });
     container.append(b);
-    TOOLS[t](b);
+    TOOLS[t](b, ctx);
   }
 }

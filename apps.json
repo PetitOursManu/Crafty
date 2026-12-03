@@ -126,7 +126,8 @@
       ]
     },
     "tools": [
-      "colors"
+      "colors",
+      "correcty"
     ],
     "repo": "storytold/wordcraft"
   },
@@ -243,7 +244,8 @@
     "stripPrefix": "deckcraft-web-0.20.0/",
     "source": "https://github.com/storytold/deckcraft/releases/tag/v0.20.0",
     "tools": [
-      "colors"
+      "colors",
+      "correcty"
     ],
     "repo": "storytold/deckcraft"
   },
@@ -920,7 +922,10 @@
       "local": [
         "mailcraft.mailbox.v1"
       ]
-    }
+    },
+    "tools": [
+      "correcty"
+    ]
   },
   "solidcraft": {
     "enabled": true,

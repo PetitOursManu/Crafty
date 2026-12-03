@@ -1154,3 +1154,90 @@ test('invité : application sans stockage, « Enregistrer » télécharge le fic
     assert.equal((await b.api('GET', '/api/fs')).status, 401);
   } finally { await b.close(); }
 });
+
+// Correcty : faux serveur Correcty local (mêmes routes et formats que PetitOursManu/Correcty), réglé dans l'admin.
+// WordCraft : document lu par l'API, faute placée sur un mot accentué (positions en octets), « Accepter » et « Reformuler »
+// modifient le document ; DeckCraft : zone de texte.
+test('correcty : correction et reformulation dans WordCraft (document), zone de texte dans DeckCraft', { skip: missing('wordcraft') || missing('deckcraft') || (!apps.wordcraft.tools?.includes('correcty') && 'correcty absent des outils de wordcraft'), timeout: 240_000 }, async () => {
+  const { createServer } = await import('node:http');
+  const TOKEN = 'jeton-e2e-correcty-0123456789';
+  const seen = [];
+  const fake = createServer((req, res) => {
+    let body = '';
+    req.on('data', (c) => { body += c; });
+    req.on('end', () => {
+      seen.push({ path: req.url, auth: req.headers.authorization, client: req.headers['x-correcty-client'], body });
+      const send = (o, st = 200) => { res.writeHead(st, { 'content-type': 'application/json' }); res.end(JSON.stringify(o)); };
+      if (req.url === '/api/health') return send({ status: 'ok', languagetool: { status: 'ok' }, llm: { status: 'ok' } });
+      if (req.headers.authorization !== `Bearer ${TOKEN}`) return send({ error: 'unauthorized', message: 'Token invalide.' }, 401);
+      if (req.url === '/api/config') return send({ maxTextLength: 10000, modes: ['corriger', 'clair', 'falc', 'formel', 'amical', 'concis'], llm: { status: 'ok' } });
+      const { text, mode } = JSON.parse(body || '{}');
+      if (req.url === '/api/check') {
+        const errors = [];
+        for (const [w, rep] of [['Deuxième', 'Seconde'], ['erreur', 'faute']]) {
+          const i = text.indexOf(w);
+          if (i >= 0) errors.push({ id: w, offset: i, length: w.length, message: `« ${w} » : essai`, shortMessage: '', category: 'orthographe', categoryLabel: 'Orthographe', ruleId: `R_${w}`, replacements: [rep], source: 'languagetool' });
+        }
+        return send({ language: { code: 'fr', name: 'French' }, errors });
+      }
+      if (req.url === '/api/rewrite') return send({ original: text, rewritten: `Texte ${mode}.`, mode, diff: [], warnings: [] });
+      send({ error: 'not_found', message: 'Route inconnue.' }, 404);
+    });
+  });
+  await new Promise((r) => fake.listen(0, '127.0.0.1', r));
+  const b = await pw.browserFor(base, { headless: !process.env.HEADED });
+  const p = b.page;
+  try {
+    await loginE2e0(b);
+    const conf = await b.api('PUT', '/api/admin/correcty', { json: { enabled: true, url: `http://127.0.0.1:${fake.address().port}`, token: TOKEN, everyone: true } });
+    assert.equal(conf.status, 200, JSON.stringify(conf.body));
+    assert.equal((await b.api('POST', '/api/admin/correcty/test')).body.languagetool, 'ok');
+
+    const file = await b.upload(join(SAMPLES, 'test.docx'), { name: 'Correcty.docx' });
+    await b.host({ app: 'wordcraft', file: file.id });
+    await b.waitFor(() => window.hostState.file && window.hostState.control === true, 60_000);
+    await p.waitForTimeout(1500);
+    await closeAppDialog(b, 'wordcraft');
+    await p.click('[data-tool=correcty]:not([hidden])');
+    await p.click('.cy .cy-actions .btn.primary');
+    await p.waitForSelector('.cy-item');
+    assert.equal(await p.locator('.cy-item').count(), 1);
+    const check = seen.find((x) => x.path === '/api/check');
+    assert.equal(check.auth, `Bearer ${TOKEN}`, 'jeton ajouté par le serveur');
+    assert.match(check.client, /^crafty-/);
+    // Paragraphes envoyés ensemble, séparés par une ligne vide.
+    assert.match(JSON.parse(check.body).text, /Premier paragraphe de test pour WordCraft\.\n\nDeuxième paragraphe\./);
+    await p.click('.cy-item .cy-rep');
+    await b.waitFor(() => window.hostState.dirty === true, 10_000);
+    const blocks = await b.inApp('wordcraft', async (a) => (await a.docInspect()).blocks.map((x) => x.text));
+    assert.equal(blocks[2], 'Seconde paragraphe.', 'remplacement au bon endroit malgré l\'accent (octets UTF-8)');
+    assert.equal(await p.locator('.cy-item').count(), 0);
+
+    // Reformuler la sélection (paragraphe 1).
+    await b.inApp('wordcraft', (a) => a.execute('select.range', { anchor: { story: 'body', path: [1], off: 0 }, focus: { story: 'body', path: [1], off: 42 } }));
+    await p.click('.cy-tabs button >> nth=1');
+    await p.click('.cy-modes [data-mode=falc]');
+    await p.waitForSelector('.cy-rewrite textarea');
+    assert.equal(await p.inputValue('.cy-rewrite textarea'), 'Texte falc.');
+    await p.click('.cy-rewrite .btn.primary');
+    await b.waitFor(() => document.querySelector('.cy-rewrite')?.children.length === 0, 10_000);
+    assert.equal(await b.inApp('wordcraft', async (a) => (await a.docInspect()).blocks[1].text), 'Texte falc.');
+    assert.equal(JSON.parse(seen.find((x) => x.path === '/api/rewrite').body).text, 'Premier paragraphe de test pour WordCraft.');
+
+    await b.inApp('wordcraft', (a) => a.execute('file.save'));
+    await b.waitFor(() => !window.hostState.dirty && window.hostState.saves.at(-1)?.status === 'ok', 15_000);
+
+    // DeckCraft : pas d'accès au texte, zone de saisie.
+    await b.host({ app: 'deckcraft' });
+    await p.click('[data-tool=correcty]:not([hidden])');
+    await p.fill('.cy-area', 'Une erreur ici.');
+    await p.click('.cy .cy-actions .btn.primary');
+    await p.waitForSelector('.cy-item');
+    await p.click('.cy-item .cy-rep');
+    assert.equal(await p.inputValue('.cy-area'), 'Une faute ici.');
+    assert.deepEqual(b.consoleMsgs.filter((m) => /Content Security Policy|TrustedScript/.test(m)), [], 'violation de CSP');
+  } finally {
+    await b.api('PUT', '/api/admin/correcty', { json: { enabled: false } }).catch(() => {});
+    await b.close(); fake.close();
+  }
+});

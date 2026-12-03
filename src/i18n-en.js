@@ -98,6 +98,21 @@ export default {
   'Émetteur invalide : adresse http(s) attendue.': 'Invalid issuer: an http(s) URL is expected.',
   'Identifiant client invalide.': 'Invalid client ID.',
   'Secret client invalide.': 'Invalid client secret.',
+
+  // Correcty (correcty.js)
+  'Correcty ne répond pas (délai dépassé).': 'Correcty is not responding (timed out).',
+  'Correcty est injoignable.': 'Correcty cannot be reached.',
+  'Jeton Correcty refusé : vérifiez-le dans l\'administration.': 'Correcty token refused: check it in the administration page.',
+  'Trop de requêtes vers Correcty, réessayez dans une minute.': 'Too many requests to Correcty. Try again in a minute.',
+  'Réponse de Correcty illisible.': 'Unreadable response from Correcty.',
+  'Jeton invalide (16 caractères au moins, sans espace ni virgule).': 'Invalid token (at least 16 characters, no spaces or commas).',
+  'Adresse de Correcty manquante.': 'Correcty address missing.',
+  'Jeton Correcty manquant.': 'Correcty token missing.',
+  'Texte vide ou trop long.': 'The text is empty or too long.',
+  'Requête invalide.': 'Invalid request.',
+  // Messages de Correcty lui-même (relayés tels quels)
+  'Trop de requêtes, réessayez dans une minute.': 'Too many requests. Try again in a minute.',
+  'Le texte est vide.': 'The text is empty.',
 };
 
 // Admin dans Kosmy Board et utilisateurs gérés par le Board (src/kosmy-admin.js, src/kosmy-users.js) : textes propres à ces API. Les autres viennent des dictionnaires de
@@ -187,6 +202,8 @@ export const BOARD_ADMIN = {
 const CUSTOM = 'Compatible OpenAI \\(LM Studio, vLLM…\\)';
 const CUSTOM_EN = 'OpenAI-compatible (LM Studio, vLLM…)';
 export const PATTERNS = [
+  [/^Correcty : erreur (\d+)\.$/, 'Correcty: error $1.'],
+  [/^Le texte dépasse la limite de (\d+) caractères\.$/, 'The text exceeds the $1-character limit.'],
   [/^Mot de passe : au moins (.+) caractères\.$/, 'Password: at least $1 characters.'],
   [/^Valeur invalide pour (.+)\.$/, 'Invalid value for $1.'],
   [/^Le contenu ne correspond pas à un fichier \.(.+)\.$/, 'The content doesn’t match a .$1 file.'],
