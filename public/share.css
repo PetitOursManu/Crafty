@@ -9,3 +9,7 @@
 .share-preview iframe { width: 100%; height: 78vh; border: 0; background: #fff; }
 .share-preview pre { width: 100%; margin: 0; padding: 16px; max-height: 75vh; overflow: auto; white-space: pre-wrap; font-size: 13px; place-self: stretch; }
 .share-preview .mut { padding: 24px; }
+
+/* Page /import (fichier reçu d'une autre application) */
+.share.import { max-width: 640px; }
+.import-acts { display: flex; flex-wrap: wrap; gap: 8px; }

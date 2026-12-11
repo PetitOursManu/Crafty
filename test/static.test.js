@@ -25,6 +25,17 @@ test('sans session : applications en 404, pages redirigées vers la connexion', 
   assert.equal((await anon.get('/login.html')).status, 200);
 });
 
+test('/import : connexion d\'abord (retour sur /import), puis la page, sans cache', async () => {
+  const r = await s.client().get('/import');
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), '/login.html?next=%2Fimport');
+  const ok = await c.get('/import');
+  assert.equal(ok.status, 200);
+  assert.match(ok.buf.toString(), /import\.html/);
+  assert.equal(ok.headers.get('cache-control'), 'no-store');
+  assert.equal((await c.get('/import.html')).status, 404); // seulement sous /import, comme les autres pages
+});
+
 test('wasm : application/wasm, immutable, octets intacts', async () => {
   const r = await c.get(W, { headers: { 'accept-encoding': 'identity' } });
   assert.equal(r.status, 200);
