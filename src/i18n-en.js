@@ -61,6 +61,7 @@ export default {
   'Image WebP, PNG ou JPEG attendue.': 'A WebP, PNG or JPEG image is expected.',
 
   // Stockages externes (storage.js)
+  "L'API Google Drive n'est pas activée dans le projet Google Cloud : APIs & Services › Library › Google Drive API › Enable.": 'The Google Drive API is not enabled in the Google Cloud project: APIs & Services › Library › Google Drive API › Enable.',
   "Introuvable sur le stockage externe.": "Not found on the external storage.",
   "Le stockage externe a refusé l'accès (identifiants ou droits).": "The external storage refused access (credentials or permissions).",
   "L'accès à Google Drive a expiré ou a été retiré : reconnectez ce stockage.": "Access to Google Drive has expired or was revoked: reconnect this storage.",

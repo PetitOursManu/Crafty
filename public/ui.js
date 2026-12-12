@@ -18,7 +18,8 @@ export async function api(path, { method = 'GET', body, headers = {}, raw = fals
   }
   if (raw) { if (!r.ok) throw new ApiError(r.status, await r.json().then((d) => d.error, () => r.statusText)); return r; }
   const data = r.status === 204 ? null : await r.json().catch(() => null);
-  if (!r.ok) throw new ApiError(r.status, data?.error || t('Erreur {status}', { status: r.status }), data);
+  // detail : réponse d'un service tiers (stockage externe) qui explique le refus.
+  if (!r.ok) throw new ApiError(r.status, data?.error ? (data.detail ? `${data.error} (${data.detail})` : data.error) : t('Erreur {status}', { status: r.status }), data);
   return data;
 }
 

@@ -228,7 +228,9 @@ charge pas l'application et propose celles qui le lisent.
   (409 si changé ailleurs, « Remplacer quand même »). Stockage d'un admin partageable (lecture seule ou écriture) ; réglages
   `storage_user_enabled`, `storage_private_hosts` (adresses privées refusées par défaut aux simples comptes, contrôle dans la
   résolution DNS de la connexion, redirections vers un autre hôte refusées). Vérifié contre de faux serveurs et un répertoire
-  local ; **pas contre un vrai Nextcloud, WebDAV ni Google Drive**.
+  local ; **pas contre un vrai Nextcloud, WebDAV ni Google Drive**. Erreurs d'un stockage en **424**, jamais 502 ni 504 :
+  derrière Cloudflare, une réponse 502/504 de l'origine est remplacée par sa page et le message de Crafty se perdait (vu le
+  12/12/2026) ; champ `detail` (réponse du stockage) ajouté au message et écrit dans le journal du serveur.
 - Production : aucun outil de débogage visible ; journal des messages et « simuler un échec » seulement pour un admin avec `?debug`.
 - Le premier compte devient admin puis l'inscription publique se ferme ; l'admin crée les autres comptes
   (changement de mot de passe forcé) et active les applications compte par compte.
