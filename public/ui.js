@@ -92,7 +92,7 @@ export function icon(name, cls = '') {
   return svg;
 }
 
-// Couleurs par application (pas de logo : les logos ArtCraft ne s'utilisent qu'inchangés, avec l'application).
+// Couleurs par application : halos des cartes, types de fichiers, tuile à lettre d'une application sans icône.
 // Couleurs des applications : fond de leur icône officielle (getartcraft.com/images/apps/<slug>/icon.webp, mesuré le
 // 15/11/2026 : teinte dominante des pixels colorés) ; MailCraft et SolidCraft : icône de leur zip.
 const APP_COLORS = { pdfcraft: '#b4052a', wordcraft: '#3b5ad9', gridcraft: '#1e9a53', deckcraft: '#f16b1f', cadcraft: '#15a3c5',
@@ -104,7 +104,16 @@ export function appColor(slug) {
   let x = 0; for (const c of slug) x = (x * 31 + c.charCodeAt(0)) % 360;
   return `hsl(${x} 55% 45%)`;
 }
+// Icônes des applications (public/img/apps/<slug>.png, découpées par scripts/decouper-icones.py, décision du 12/12/2026).
+// Une application sans icône garde la tuile à lettre, dans sa couleur.
+const APP_ICONS = new Set(['pdfcraft', 'wordcraft', 'gridcraft', 'deckcraft', 'mailcraft', 'photocraft', 'lightcraft', 'figcraft',
+  'vectorcraft', 'designcraft', 'cadcraft', 'texturecraft', 'materialcraft', 'solidcraft', 'effectcraft', 'soundcraft', 'filmcraft', 'craft-anything']);
 export function appTile(app, cls = 'app-tile') {
+  if (APP_ICONS.has(app.slug)) { // cls : « app-tile » ou « app-tile mini » → mêmes tailles en .app-icon (ui.css)
+    const img = h('img', { class: cls.replace('app-tile', 'app-icon'), src: `/img/apps/${app.slug}.png`, alt: '', width: 256, height: 256, draggable: 'false', 'aria-hidden': 'true' });
+    img.style.setProperty('--app', appColor(app.slug));
+    return img;
+  }
   const tile = h('span', { class: cls, 'aria-hidden': 'true' }, app.name.slice(0, 1));
   tile.style.setProperty('--app', appColor(app.slug)); // dégradé et halo dans ui.css
   return tile;

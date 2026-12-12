@@ -274,3 +274,17 @@ label.btn.disabled { opacity: .55; pointer-events: none; }
 img.i.brand { width: 18px; height: 18px; flex: none; object-fit: contain; }
 .loc img.i.brand { width: 16px; height: 16px; }
 .st-kind img.i.brand { width: 22px; height: 22px; margin-bottom: 4px; }
+
+/* ---------- Icônes d'applications (public/img/apps/<slug>.png, scripts/decouper-icones.py ; appTile de ui.js) ----------
+   PNG de 256 px : icône de 216 × 226, marges transparentes de 20 px (côtés) et 15 px (haut, bas). --s = largeur visible de
+   l'icône : l'image est agrandie d'autant et des marges négatives retirent sa marge transparente, l'icône prend donc la place
+   d'une tuile de --s. Ombre portée de la planche d'origine refaite en CSS : relevée sur la planche (fond sombre : jusqu'à 25 %
+   plus sombre que le fond, plus marquée dessous et à droite, étendue, teinte indigo) ; drop-shadow suit la forme arrondie
+   (transparence du PNG), pas la boîte ; longueurs proportionnelles à --s. */
+.app-icon { --s: 40px; display: block; flex: none; max-width: none; object-fit: contain;
+  width: calc(var(--s) * 256 / 216); height: calc(var(--s) * 256 / 216); margin: calc(var(--s) * -15 / 216) calc(var(--s) * -20 / 216);
+  filter: drop-shadow(0 calc(var(--s) * .01) calc(var(--s) * .014) rgba(14, 8, 40, .32))
+    drop-shadow(calc(var(--s) * .01) calc(var(--s) * .033) calc(var(--s) * .06) rgba(14, 8, 40, .34)); }
+:root[data-theme="dark"] .app-icon { filter: drop-shadow(0 calc(var(--s) * .01) calc(var(--s) * .014) rgba(0, 0, 0, .55))
+  drop-shadow(calc(var(--s) * .01) calc(var(--s) * .033) calc(var(--s) * .06) rgba(4, 2, 16, .6)); }
+.app-icon.mini { --s: 18px; filter: none; }

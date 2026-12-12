@@ -24,6 +24,10 @@ commandes, inutile de tout expliquer, mais dis-moi clairement ce qui est vérifi
   `backup.js` (instantanés de la base), `secrets.js` (chiffrement par `CRAFTY_SECRET`), `totp.js` + `twofactor.js` (double authentification),
   `sso.js` (Dashy), `storage.js` (stockages externes) + `storage-webdav.js`, `storage-gdrive.js`, `storage-local.js`, `net.js` (requêtes sortantes, garde SSRF), `kosmy-board.js` (connexion avec Kosmy Board, OpenID Connect), `kosmy-admin.js` (admin dans Kosmy Board), `kosmy-users.js` (utilisateurs gérés par Kosmy Board). Données dans `DATA_DIR` (défaut `./data`, ignoré par git).
 - Logo : source `assets/crafty-logo-source.webp`, déclinaisons dans `public/brand/` (favicon, icônes, manifeste web).
+- Icônes d'applications (12/12/2026, affichées par `appTile` de `ui.js` partout où il y avait une tuile à lettre) : planche source `assets/app-icons-source.webp`,
+  découpée par `scripts/decouper-icones.py` (Python + Pillow + numpy, seule exception aux outils Node) en
+  `public/img/apps/<slug>.png` (256 px, transparents, mêmes marges) ; ombre portée en CSS : classe `.app-icon` de `ui.css`.
+  Logo de Google Drive (stockages externes) : `public/img/gdrive.svg`.
 - Interface (`public/`) : `intercept.js` (interceptions dans l'iframe), `login.*`, `index.html` + `explorer.*` (accueil = applications + explorateur de fichiers),
   `import.*` (page `/import` : fichier reçu d'une autre application par `postMessage`, voir README), `host.*` (page hôte de production ; journal et outils seulement pour un admin avec `?debug`), `storages.js` (emplacements et gestion des stockages externes), `admin.*` (dont `admin-storage.js`), `ui.*` (composants
   communs), `theme.js` (thème clair par défaut, avant le premier affichage).
@@ -169,7 +173,10 @@ charge pas l'application et propose celles qui le lisent.
 - Miniatures (`/api/files/:id/thumb`, version courante) : images faites par l'accueil ; documents rendus par l'application
   (`control.thumb` : DeckCraft `file.render`, CadCraft `preview`, VectorCraft `document.serialize` png). La copie directe du canvas
   WebGPU donne une image vide (vérifié) et `screenshot()` capture toute l'interface : pas de miniature pour les autres.
-- Couleurs des applications : fond de leur icône officielle (getartcraft.com), mesuré ; jamais inventées.
+- Couleurs des applications : fond de leur icône officielle (getartcraft.com), mesuré ; jamais inventées. Elles servent encore aux
+  halos des cartes, aux types de fichiers et à la tuile à lettre d'une application sans icône dans `public/img/apps/`.
+- Icônes des applications (décision du 12/12/2026) : celles de `public/img/apps/` (planche fournie, voir « Fichiers »), à la place
+  des tuiles à lettre ; `--s` = largeur visible (44 px accueil, 34 px téléphone, 30 px barre, 18 px menus).
 - Direction artistique (refonte du 16/11/2026, maquette Mocky « Crafty — refonte ») : jetons en tête de `public/ui.css` (violet
   `#6D4AFF`, encre `#17142B`, fond lavande ; sombre indigo), barre du haut en verre dépoli, aurore animée (`body.aurora`), boutons
   en pilule, tuiles d'application en dégradé de leur couleur (`--app`, posée par `appTile`), apparitions décalées (`--i`). Pas de

@@ -7,6 +7,7 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 .hostbar .btn.icon { width: 34px; }
 .hostbar .spacer { flex: 1; }
 .hostbar .app-tile { width: 30px; height: 30px; border-radius: 10px; font-size: 15px; }
+.hostbar .app-icon { --s: 30px; }
 .hostbar .avatar { width: 32px; height: 32px; }
 .doc { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
 .doc-name { font-weight: 750; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40vw; }
