@@ -21,6 +21,21 @@ body { display: flex; flex-direction: column; overflow: hidden; }
 @keyframes pulse { to { opacity: .3; } }
 @media (max-width: 640px) { .doc-path, #localOpen span { display: none; } .status #statusText { display: none; } }
 
+/* Barre repliable (host.js setBar) : barre masquée, poignée en haut au centre de l'application avec l'état du document. */
+body.bar-collapsed .hostbar { display: none; }
+.bar-handle { position: absolute; z-index: 4; top: 0; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 5px;
+  height: 16px; padding: 0 10px; border: 1px solid var(--line-2); border-top: 0; border-radius: 0 0 10px 10px; cursor: pointer;
+  background: var(--glass); backdrop-filter: blur(12px) saturate(1.4); -webkit-backdrop-filter: blur(12px) saturate(1.4);
+  color: var(--fg-2); opacity: .8; box-shadow: var(--shadow-1); transition: opacity .15s, height .18s var(--ease); }
+.bar-handle:hover, .bar-handle:focus-visible { opacity: 1; height: 24px; }
+.bar-handle svg.i { width: 14px; height: 14px; }
+.bar-handle .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--mut); }
+.bar-handle.ok .dot { background: var(--ok); }
+.bar-handle.dirty .dot { background: var(--warn); }
+.bar-handle.saving .dot { background: var(--accent); animation: pulse 1s infinite alternate; }
+.bar-handle.error { background: var(--danger); border-color: var(--danger); color: #fff; opacity: 1; }
+.bar-handle.error .dot { background: #fff; }
+
 .host-main { flex: 1; display: flex; min-height: 0; }
 .frame-wrap { position: relative; flex: 1; min-width: 0; }
 iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: var(--bg); }

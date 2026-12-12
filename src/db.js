@@ -14,6 +14,8 @@ export const DEFAULT_SETTINGS = {
   trash_days: 30,                // durée dans la corbeille avant effacement définitif (0 = pas de corbeille)
   sharing_enabled: true,         // liens de partage publics vers un fichier
   sso_create_accounts: true,     // SSO Dashy : première connexion d'une identité Dashy inconnue = nouveau compte
+  storage_user_enabled: true,    // stockages externes : chaque compte peut connecter les siens (l'admin le peut toujours)
+  storage_private_hosts: false,  // stockages externes des simples comptes : adresses privées ou locales permises
 };
 
 const SCHEMA = `
@@ -150,6 +152,12 @@ export function openDb(file) {
   // Adresse e-mail (facultative, en minuscules) : donnée par Kosmy Board pour un compte qu'il gère, ou saisie par l'admin ;
   // sert seulement à relier un compte existant quand le Board donne l'accès à cette adresse (PUT, jamais à la connexion).
   if (!cols('users').includes('email')) db.exec('ALTER TABLE users ADD COLUMN email TEXT');
+  // Stockages externes (src/storage.js) : config = réglages non secrets (JSON), secret = mot de passe ou jeton scellé par
+  // CRAFTY_SECRET ; shared : stockage d'un administrateur ouvert aux autres comptes (shared_write : en écriture).
+  db.exec(`CREATE TABLE IF NOT EXISTS storages (id TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, name TEXT NOT NULL, config TEXT NOT NULL, secret TEXT NOT NULL DEFAULT '', shared INTEGER NOT NULL DEFAULT 0,
+    shared_write INTEGER NOT NULL DEFAULT 0, last_error TEXT, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+    CREATE INDEX IF NOT EXISTS storages_user ON storages(user_id);`);
   // Migration : colonne auto (sauvegarde automatique) ajoutée après la première version du schéma.
   if (!db.prepare('PRAGMA table_info(versions)').all().some((c) => c.name === 'auto')) db.exec('ALTER TABLE versions ADD COLUMN auto INTEGER NOT NULL DEFAULT 0');
 

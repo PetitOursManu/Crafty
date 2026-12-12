@@ -1,6 +1,7 @@
 // Administration : comptes, applications par compte, réglages (inscription, invités, versions, quotas), journal.
 import { renderAi } from '/admin-ai.js';
 import { renderSystem } from '/admin-system.js';
+import { renderStorage } from '/admin-storage.js';
 import { api, h, icon, toast, dialog, confirmDialog, openMenu, menuAt, appTile, formatSize, formatDateTime, accountButton, syncTheme } from '/ui.js';
 import { t, translateDom } from '/i18n.js';
 
@@ -18,7 +19,7 @@ function tempPassword() {
 const fail = (title) => (e) => toast({ type: 'error', title, detail: e.message });
 
 // ---------- Onglets ----------
-const TABS = ['users', 'settings', 'ai', 'system', 'audit'];
+const TABS = ['users', 'settings', 'ai', 'storage', 'system', 'audit'];
 function selectTab(name) {
   for (const tb of TABS) {
     const on = tb === name;
@@ -30,6 +31,7 @@ function selectTab(name) {
   history.replaceState(null, '', `#${name}`);
   if (name === 'audit') loadAudit();
   if (name === 'ai') renderAi($('ai'), users);
+  if (name === 'storage') renderStorage($('storage'), { settings, onSettings: (s) => { settings = s; } }).catch(fail(t('Chargement impossible')));
   if (name === 'system') renderSystem($('system')).catch(fail(t('Chargement impossible')));
 }
 for (const tb of TABS) {
@@ -248,7 +250,9 @@ const ACTIONS = { 'auth.login': t('Connexion'), 'auth.logout': t('Déconnexion')
   'auth.2fa.enable': t('Double authentification activée'), 'auth.2fa.disable': t('Double authentification désactivée'), 'auth.2fa.recovery': t('Codes de secours renouvelés'),
   'auth.sso': t('Connexion par Dashy'), 'auth.sso.create': t('Compte créé par Dashy'), 'auth.sso.link': t('Compte lié à Dashy'),
   'auth.kosmy': t('Connexion par Kosmy Board'), 'auth.kosmy.create': t('Compte créé par Kosmy Board'), 'auth.kosmy.link': t('Compte relié à Kosmy Board'),
-  'auth.kosmy.unlink': t('Compte délié de Kosmy Board'), 'admin.kosmy': t('Réglages Kosmy Board modifiés') };
+  'auth.kosmy.unlink': t('Compte délié de Kosmy Board'), 'admin.kosmy': t('Réglages Kosmy Board modifiés'),
+  'storage.create': t('Stockage externe ajouté'), 'storage.update': t('Stockage externe modifié'), 'storage.delete': t('Stockage externe retiré'),
+  'admin.storage': t('Réglages Google Drive modifiés'), 'file.copy': t('Fichier copié') };
 async function loadAudit() {
   try {
     const rows = await api('/api/admin/audit?limit=200');

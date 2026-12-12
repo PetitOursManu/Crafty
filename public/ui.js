@@ -50,6 +50,8 @@ const ICONS = {
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   back: '<path d="M15 18l-6-6 6-6"/>',
   chevron: '<path d="M9 18l6-6-6-6"/>',
+  chevronUp: '<path d="M6 15l6-6 6 6"/>',
+  chevronDown: '<path d="M6 9l6 6 6-6"/>',
   open: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M19 14v4.5A1.5 1.5 0 0 1 17.5 20h-12A1.5 1.5 0 0 1 4 18.5v-12A1.5 1.5 0 0 1 5.5 5H10"/>',
   edit: '<path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/>',
   move: '<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6h4.4l2 2h8.6A1.5 1.5 0 0 1 21 9.5v8A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><path d="M10 13.5h5m-2-2 2 2-2 2"/>',
@@ -74,6 +76,11 @@ const ICONS = {
   send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
   save: '<path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9.5z"/>',
+  server: '<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>',
+  drive: '<path d="M8.5 4h7l5 8.5-3.5 6h-10l-3.5-6z"/><path d="M8.5 4l5 8.5h7M3.5 12.5h10L10 18.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
   home: '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
 };
 export function icon(name, cls = '') {
@@ -326,6 +333,7 @@ export function accountButton(me) {
         onClick: () => import('/account.js').then((m) => m.startKosmyLink()).catch((e) => toast({ type: 'error', title: t('Liaison avec Kosmy Board impossible'), detail: e.message })) },
       !me.guest && me.user.kosmy && me.user.hasPassword !== false && { label: t('Délier de Kosmy Board…'), icon: 'grid',
         onClick: () => import('/account.js').then((m) => m.kosmyUnlinkDialog()).catch((e) => toast({ type: 'error', title: t('Chargement impossible'), detail: e.message })) },
+      !me.guest && { label: t('Stockages externes…'), icon: 'cloud', onClick: () => { location.href = '/?storages=1'; } },
       !me.guest && me.user.role === 'admin' && { label: t('Administration'), icon: 'shield', onClick: () => { location.href = '/admin.html'; } },
       { separator: true },
       me.guest ? { label: t('Se connecter'), icon: 'user', onClick: () => logout(me) } : { label: t('Se déconnecter'), icon: 'logout', onClick: () => logout(me) },

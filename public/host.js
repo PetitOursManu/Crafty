@@ -72,13 +72,40 @@ function setStatus() {
   s.className = `status ${cls}`;
   $('statusText').textContent = text;
   s.title = text;
+  // Barre réduite : la poignée garde l'état du document (pastille, texte au survol).
+  const handle = $('barShow'), label = t('Afficher la barre de Crafty');
+  handle.className = `bar-handle ${cls}`;
+  handle.title = `${label} · ${text}`;
+  handle.setAttribute('aria-label', `${label} (${text})`);
+}
+
+// ---------- Barre repliable ----------
+// Choix de l'utilisateur, gardé dans ce navigateur (craft-bar) : barre réduite = toute la hauteur pour l'application ;
+// une poignée en haut au centre rouvre la barre. L'alerte « fichier non sauvegardé » reste une notification, visible dans
+// les deux cas.
+function setBar(collapsed, { remember = true, focus = false } = {}) {
+  document.body.classList.toggle('bar-collapsed', collapsed);
+  $('barShow').hidden = !collapsed;
+  $('barHide').setAttribute('aria-expanded', String(!collapsed));
+  if (remember) try { if (collapsed) localStorage.setItem('craft-bar', 'collapsed'); else localStorage.removeItem('craft-bar'); } catch {}
+  if (focus) (collapsed ? $('barShow') : $('barHide')).focus();
+}
+function initBar() {
+  $('barHide').append(icon('chevronUp'));
+  $('barShow').append(icon('chevronDown'));
+  $('barHide').onclick = () => setBar(true, { focus: true });
+  $('barShow').onclick = () => setBar(false, { focus: true });
+  let collapsed = false;
+  try { collapsed = localStorage.getItem('craft-bar') === 'collapsed'; } catch {}
+  setBar(collapsed, { remember: false });
 }
 function setDoc(name, path) {
   $('docName').textContent = name;
   $('docPath').textContent = path ?? '';
   document.title = `${name} · ${app.name}`;
 }
-const pathText = (file) => [t('Mes fichiers'), ...(file.path || []).map((p) => p.name)].join(' › ');
+// Fichier d'un stockage externe : son chemin commence par le nom du stockage (pas par « Mes fichiers »).
+const pathText = (file) => (file.storage ? [] : [t('Mes fichiers')]).concat((file.path || []).map((p) => p.name)).join(' › ');
 // Le document affiché dans l'en-tête devient `file` (dernier ouvert ou enregistré).
 async function showFile(file) {
   if (!file.path) file = await api(`/api/files/${file.id}`);
@@ -90,7 +117,7 @@ async function showFile(file) {
   u.searchParams.set('file', file.id); u.searchParams.delete('folder');
   history.replaceState(null, '', u);
   setStatus();
-  if (!state.guest) {
+  if (!state.guest && !file.external) {
     api('/api/recents', { method: 'POST', body: { fileId: file.id, app: slug } }).catch(() => {}); // accès rapide de l'accueil
   }
 }
@@ -106,7 +133,7 @@ function scheduleThumb(delay) {
 }
 async function captureThumb() {
   const c = app.control?.thumb, a = iframe.contentWindow?.[slug];
-  if (!c || !state.file || !state.ready || typeof a?.execute !== 'function') return;
+  if (!c || !state.file || state.file.external || !state.ready || typeof a?.execute !== 'function') return;
   if (state.agentBusy || Date.now() - (state.lastInput || 0) < 3000 || document.visibilityState === 'hidden') return scheduleThumb(3000);
   try {
     const r = await apiCall(a, c, {});
@@ -119,7 +146,7 @@ async function captureThumb() {
 }
 function track(appName, file) {
   state.docs[appName] = file;
-  if (edits(app, file.name)) api(`/api/files/${file.id}`, { method: 'PATCH', body: { lastApp: slug } }).catch(() => {});
+  if (edits(app, file.name) && !file.external) api(`/api/files/${file.id}`, { method: 'PATCH', body: { lastApp: slug } }).catch(() => {});
 }
 
 // ---------- Alerte « fichier non sauvegardé » ----------
@@ -311,7 +338,7 @@ function saveAsDialog(suggested) {
     const input = h('input', { type: 'text', value: suggested, required: true, maxlength: 255, spellcheck: false });
     const errEl = h('div', { class: 'error-text', role: 'alert' });
     const where = h('div', { class: 'mut' }, t('Dans : …'));
-    listFolder(state.folderId).then((d) => { where.textContent = t('Dans : {path}', { path: [t('Mes fichiers'), ...d.path.map((p) => p.name)].join(' › ') }); }).catch(() => {});
+    listFolder(state.folderId).then((d) => { where.textContent = t('Dans : {path}', { path: (d.storage ? [] : [t('Mes fichiers')]).concat(d.path.map((p) => p.name)).join(' › ') }); }).catch(() => {});
     const dlg = dialog({ title: t('Enregistrer sous'),
       body: h('div', { class: 'form' }, h('label', { class: 'field' }, t('Nom du fichier'), input), where, errEl),
       actions: [h('button', { class: 'btn', value: 'cancel', formnovalidate: true }, t('Annuler')), h('button', { class: 'btn primary', value: 'ok' }, t('Enregistrer'))],
@@ -378,6 +405,8 @@ async function store(target, bytes) {
   if (debug && $('simFail').checked) throw new Error(t('échec simulé (débogage)'));
   const headers = { 'X-App': slug };
   if (target.auto) headers['X-Autosave'] = '1';
+  // Stockage externe : version connue envoyée, le serveur refuse si le fichier a changé là-bas entre-temps.
+  if (target.kind === 'put' && target.doc?.external && target.doc.versionId && !target.force) headers['X-Base-Version'] = target.doc.versionId;
   if (target.kind === 'put') return api(`/api/files/${target.fileId}/content`, { method: 'PUT', body: bytes, headers });
   headers['X-File-Name'] = encodeURIComponent(target.name);
   return api(`/api/files?folder=${encodeURIComponent(target.folderId || 'root')}${target.replace ? '&replace=1' : ''}`, { method: 'POST', body: bytes, headers });
@@ -389,6 +418,7 @@ async function saveTo(target, bytes, msg) {
   try {
     const file = await store(target, bytes);
     entry.status = 'ok'; entry.fileId = file.id;
+    for (const k of Object.keys(state.docs)) if (state.docs[k].id === file.id) state.docs[k] = { ...state.docs[k], ...file };
     log('info', `stocké : ${file.name} (${file.versions} version(s))`, 'out');
     if (!target.auto) scheduleThumb(3000);
     dataSync?.flush();
@@ -402,7 +432,9 @@ async function saveTo(target, bytes, msg) {
   } catch (e) {
     entry.status = 'error'; entry.error = e.message;
     log('info', `échec du stockage : ${e.message}`, 'err');
-    state.unsaved = { name: target.name, error: e.message, retry: () => saveTo(target, bytes, msg) };
+    state.unsaved = e.status === 409 && e.data?.conflict
+      ? { name: target.name, error: t('le fichier a changé sur le stockage externe depuis son ouverture'), retryLabel: t('Remplacer quand même'), retry: () => saveTo({ ...target, force: true }, bytes, msg) }
+      : { name: target.name, error: e.message, retry: () => saveTo(target, bytes, msg) };
   } finally {
     state.saving = false;
     showUnsaved();
@@ -738,6 +770,7 @@ addEventListener('beforeunload', (e) => { if (state.dirty || state.unsaved || st
 let t0 = performance.now();
 async function main() {
   translateDom();
+  initBar();
   me = await api('/api/me');
   syncTheme(me);
   state.guest = !!me.guest;

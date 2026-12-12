@@ -15,7 +15,7 @@
   <script type="module" src="/host.js"></script>
 </head>
 <body>
-  <header class="hostbar">
+  <header class="hostbar" id="hostbar">
     <a class="btn icon ghost" id="back" href="/" title="Retour à mes fichiers" aria-label="Retour à mes fichiers" data-i18n-attr="title,aria-label"></a>
     <span id="appTile"></span>
     <div class="doc">
@@ -28,9 +28,11 @@
     <span id="barTools" class="bar-tools"></span>
     <button type="button" class="btn agent-btn" id="agentBtn" title="Assistant IA" data-i18n-attr="title" hidden></button>
     <div id="account"></div>
+    <button type="button" class="btn icon ghost" id="barHide" title="Réduire la barre de Crafty" aria-label="Réduire la barre de Crafty" aria-expanded="true" aria-controls="hostbar" data-i18n-attr="title,aria-label"></button>
   </header>
   <main class="host-main">
     <div class="frame-wrap">
+      <button type="button" class="bar-handle" id="barShow" title="Afficher la barre de Crafty" aria-label="Afficher la barre de Crafty" aria-expanded="false" aria-controls="hostbar" data-i18n-attr="title,aria-label" hidden><span class="dot"></span></button>
       <iframe id="app" title="Application" data-i18n-attr="title" allow="fullscreen; clipboard-read; clipboard-write"></iframe>
       <div id="loading" class="loading"><img class="loading-logo" src="/brand/crafty-128.webp" alt="" width="64" height="64"><div class="spinner" aria-hidden="true"></div><span id="loadingText" data-i18n>Chargement de l'application…</span></div>
     </div>

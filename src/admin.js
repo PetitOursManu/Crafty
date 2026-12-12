@@ -105,7 +105,7 @@ export function createAdmin({ db, auth, files, appData, log, apps, twofa, sso, b
 
   function patchSettings(actor, b = {}) {
     const patch = {};
-    for (const k of ['signup_open', 'guest_enabled', 'sharing_enabled', 'sso_create_accounts']) if (b[k] !== undefined) patch[k] = !!b[k];
+    for (const k of ['signup_open', 'guest_enabled', 'sharing_enabled', 'sso_create_accounts', 'storage_user_enabled', 'storage_private_hosts']) if (b[k] !== undefined) patch[k] = !!b[k];
     if (b.guest_apps !== undefined) {
       if (b.guest_apps !== null && !validApps(b.guest_apps)) throw err(400, 'Liste d\'applications invalide.');
       patch.guest_apps = b.guest_apps;

@@ -22,10 +22,10 @@ commandes, inutile de tout expliquer, mais dis-moi clairement ce qui est vérifi
   sessions, verrouillage), `files.js` (dossiers, fichiers, versions, quotas), `admin.js`, `static.js` (MIME, compression, CSP),
   `db.js` (schéma SQLite), `log.js` (journal fail2ban + audit, rotation), `static-rules.js` (MIME, ETag, extensions compressibles),
   `backup.js` (instantanés de la base), `secrets.js` (chiffrement par `CRAFTY_SECRET`), `totp.js` + `twofactor.js` (double authentification),
-  `sso.js` (Dashy), `kosmy-board.js` (connexion avec Kosmy Board, OpenID Connect), `kosmy-admin.js` (admin dans Kosmy Board), `kosmy-users.js` (utilisateurs gérés par Kosmy Board). Données dans `DATA_DIR` (défaut `./data`, ignoré par git).
+  `sso.js` (Dashy), `storage.js` (stockages externes) + `storage-webdav.js`, `storage-gdrive.js`, `storage-local.js`, `net.js` (requêtes sortantes, garde SSRF), `kosmy-board.js` (connexion avec Kosmy Board, OpenID Connect), `kosmy-admin.js` (admin dans Kosmy Board), `kosmy-users.js` (utilisateurs gérés par Kosmy Board). Données dans `DATA_DIR` (défaut `./data`, ignoré par git).
 - Logo : source `assets/crafty-logo-source.webp`, déclinaisons dans `public/brand/` (favicon, icônes, manifeste web).
 - Interface (`public/`) : `intercept.js` (interceptions dans l'iframe), `login.*`, `index.html` + `explorer.*` (accueil = applications + explorateur de fichiers),
-  `import.*` (page `/import` : fichier reçu d'une autre application par `postMessage`, voir README), `host.*` (page hôte de production ; journal et outils seulement pour un admin avec `?debug`), `admin.*`, `ui.*` (composants
+  `import.*` (page `/import` : fichier reçu d'une autre application par `postMessage`, voir README), `host.*` (page hôte de production ; journal et outils seulement pour un admin avec `?debug`), `storages.js` (emplacements et gestion des stockages externes), `admin.*` (dont `admin-storage.js`), `ui.*` (composants
   communs), `theme.js` (thème clair par défaut, avant le premier affichage).
 - Outils : `scripts/fetch-app.mjs` (+ `unzip.mjs`, `vendor-lib.mjs`, `verify-vendor.mjs`), `vendor-install.mjs` (applications épinglées, build),
   `precompress.mjs` (Brotli 11 + gzip → `precompressed/`), `update-app.mjs` (mise à jour testée d'une application), `accounts.mjs`
@@ -217,6 +217,18 @@ charge pas l'application et propose celles qui le lisent.
   DELETE = `disabled` (déjà appliqué partout : mot de passe, Board, Dashy, sessions, liens de partage, admin dans le Board). À la
   connexion, `kosmy_board_access` est appliqué comme un PUT (création même sans `createAccounts`, jamais de liaison par l'e-mail,
   jamais de réactivation ; le dernier administrateur actif garde son rôle).
+- Barre du haut repliable (12/12/2026, `host.js` setBar) : bouton en bout de barre ; barre réduite = toute la hauteur pour
+  l'application, poignée en haut au centre avec la pastille d'état du document ; choix gardé dans le navigateur (`craft-bar`).
+- Stockages externes (12/12/2026, `src/storage.js`, `public/storages.js`) : Nextcloud (Login Flow v2 ou mot de passe
+  d'application), WebDAV, Google Drive (OAuth code + PKCE, jeton de renouvellement scellé, client OAuth réglé par l'admin), et
+  pour l'admin un répertoire de `EXTERNAL_DIRS`. Le serveur relaie (identifiants scellés, jamais renvoyés). Élément externe =
+  identifiant `x~<stockage>~<jeton>`, reconnu par les routes de fichiers habituelles (montées avant `files.js`, `next('route')`
+  sinon) avec les mêmes formes de réponse ; `POST /api/files/:id/copy` entre emplacements (déplacement : même emplacement
+  seulement). Pas de versions, corbeille, miniatures, favoris, partage ni quota Crafty ; enregistrement avec `X-Base-Version`
+  (409 si changé ailleurs, « Remplacer quand même »). Stockage d'un admin partageable (lecture seule ou écriture) ; réglages
+  `storage_user_enabled`, `storage_private_hosts` (adresses privées refusées par défaut aux simples comptes, contrôle dans la
+  résolution DNS de la connexion, redirections vers un autre hôte refusées). Vérifié contre de faux serveurs et un répertoire
+  local ; **pas contre un vrai Nextcloud, WebDAV ni Google Drive**.
 - Production : aucun outil de débogage visible ; journal des messages et « simuler un échec » seulement pour un admin avec `?debug`.
 - Le premier compte devient admin puis l'inscription publique se ferme ; l'admin crée les autres comptes
   (changement de mot de passe forcé) et active les applications compte par compte.

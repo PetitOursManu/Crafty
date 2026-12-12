@@ -27,6 +27,7 @@
       <button role="tab" id="tab-users" aria-controls="panel-users" aria-selected="true" data-i18n>Comptes</button>
       <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-i18n>Réglages</button>
       <button role="tab" id="tab-ai" aria-controls="panel-ai" aria-selected="false" tabindex="-1" data-i18n>Assistant IA</button>
+      <button role="tab" id="tab-storage" aria-controls="panel-storage" aria-selected="false" tabindex="-1" data-i18n>Stockages</button>
       <button role="tab" id="tab-system" aria-controls="panel-system" aria-selected="false" tabindex="-1" data-i18n>Système</button>
       <button role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" tabindex="-1" data-i18n>Journal</button>
     </nav>
@@ -52,6 +53,11 @@
     <section role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden>
       <div class="panel-head"><div><h2 data-i18n>Assistant IA</h2><p class="mut" data-i18n>Fournisseurs, modèles et comptes autorisés. Les conversations ne sont pas conservées.</p></div></div>
       <div id="ai"></div>
+    </section>
+
+    <section role="tabpanel" id="panel-storage" aria-labelledby="tab-storage" hidden>
+      <div class="panel-head"><div><h2 data-i18n>Stockages externes</h2><p class="mut" data-i18n>Nextcloud, WebDAV, Google Drive et répertoires du serveur reliés par les comptes.</p></div></div>
+      <div id="storage" class="settings"></div>
     </section>
 
     <section role="tabpanel" id="panel-system" aria-labelledby="tab-system" hidden>

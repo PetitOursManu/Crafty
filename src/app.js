@@ -21,6 +21,7 @@ import { createSso } from './sso.js';
 import { createKosmyBoard } from './kosmy-board.js';
 import { kosmyAdminRoutes } from './kosmy-admin.js';
 import { createBoardUsers, kosmyUsersRoutes } from './kosmy-users.js';
+import { createStorage } from './storage.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // /import : reçoit un fichier envoyé par une autre application web (public/import.js), après connexion.
@@ -49,6 +50,7 @@ export function createApp({
   twoFactorOptions = null, // essais : secret (sinon CRAFTY_SECRET)
   ssoOptions = null, // essais : secret, dashyUrl, origin (sinon SSO_SHARED_SECRET, SSO_DASHY_URL, PUBLIC_ORIGIN)
   kosmyOptions = null, // essais : fetchImpl, secret, origin (sinon fetch, CRAFTY_SECRET, PUBLIC_ORIGIN)
+  storageOptions = null, // essais : secret, origin, externalDirs, google (adresses), request (sinon CRAFTY_SECRET, PUBLIC_ORIGIN, EXTERNAL_DIRS)
 } = {}) {
   const registry = JSON.parse(readFileSync(appsFile, 'utf8'));
   // Seules les applications activées et réellement présentes dans vendor/ sont proposées.
@@ -59,6 +61,8 @@ export function createApp({
   const auth = createAuth({ db, log, cookieSecure });
   const files = createFiles({ db, dataDir, log, settings: db.settings });
   const appData = createAppData({ db, dataDir });
+  // Stockages externes (Nextcloud, WebDAV, Google Drive, répertoire du serveur) : src/storage.js.
+  const storage = createStorage({ db, log, files, settings: db.settings, ...(storageOptions || {}) });
   const ai = createAi({ db, log, ...(aiOptions || {}) });
   const twofa = createTwoFactor({ db, log, auth, ...(twoFactorOptions || {}) });
   const sso = createSso({ db, log, auth, settings: db.settings, cookieSecure, ...(ssoOptions || {}) });
@@ -196,7 +200,8 @@ export function createApp({
     const account = { hasPassword: String(row.pass_hash).startsWith('scrypt$'), twoFactor: !!row.totp_enabled, dashy: !!row.dashy_sub, ssoDashy: sso.enabled,
       kosmy: !!row.kosmy_sub, kosmyBoard: kosmy.enabled() };
     res.json({ user: { id, username, role, mustChange, theme, ...account }, apps: mustChange ? [] : allowedApps(req).map(appJson),
-      usage: files.usage(req.user), autosave: db.settings().autosave_seconds });
+      usage: files.usage(req.user), autosave: db.settings().autosave_seconds,
+      storage: { canAdd: req.user.role === 'admin' || !!db.settings().storage_user_enabled } });
   });
   app.patch('/api/me', auth.requireUser, json, (req, res) => {
     if (!['light', 'dark', 'system'].includes(req.body?.theme)) return res.status(400).json({ error: 'Thème invalide.' });
@@ -204,6 +209,8 @@ export function createApp({
     res.json({ ok: true });
   });
 
+  // Avant files.routes : les routes de fichiers reçoivent ici les identifiants externes (x~…), les autres passent.
+  storage.routes(app, { requireUser: auth.requireUser, requireAdmin: auth.requireAdmin, json });
   files.routes(app, auth.requireUser, json);
   prefsRoutes(app, { db, requireUser: auth.requireUser, allowedApps, apps });
   appData.routes(app, { requireUser: auth.requireUser, allowedApps, apps, usage: files.usage });
