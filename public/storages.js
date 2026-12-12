@@ -20,6 +20,8 @@ const KINDS = {
 };
 export const kindLabel = (k) => KINDS[k]?.label() ?? k;
 export const kindIcon = (k) => KINDS[k]?.icon ?? 'folder';
+// Pictogramme d'un type de stockage : logo de Google Drive (public/img/gdrive.svg), sinon une icône de l'interface.
+export const kindGlyph = (k) => (k === 'gdrive' ? h('img', { class: 'i brand', src: '/img/gdrive.svg', alt: '', width: 18, height: 18 }) : icon(kindIcon(k)));
 const ERRORS = { auth: () => t('Accès refusé : identifiants à vérifier'), reauth: () => t('Connexion à refaire') };
 
 // Barre d'emplacements. current : id du stockage affiché (null = Mes fichiers). writable : seulement ceux où l'on peut
@@ -29,12 +31,12 @@ export async function locationsBar({ current = null, onGo, onManage = null, writ
   try { d = await listStorages(); } catch { return null; }
   const list = d.storages.filter((s) => s.usable && (!writable || !s.readOnly));
   if (!list.length && !(onManage && d.canAdd)) return null;
-  const btn = (label, ic, on, go, s) => h('button', { type: 'button', class: `loc${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: go,
+  const btn = (label, glyph, on, go, s) => h('button', { type: 'button', class: `loc${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: go,
     title: s ? [kindLabel(s.kind), s.owner ? t('partagé par {name}', { name: s.owner }) : null, s.readOnly ? t('lecture seule') : null, s.error ? ERRORS[s.error]?.() : null].filter(Boolean).join(' · ') : label },
-  icon(ic), h('span', {}, label), s?.readOnly ? icon('lock', 'loc-lock') : null, s?.error ? h('span', { class: 'loc-err', 'aria-label': t('Erreur') }) : null);
+  typeof glyph === 'string' ? icon(glyph) : glyph, h('span', {}, label), s?.readOnly ? icon('lock', 'loc-lock') : null, s?.error ? h('span', { class: 'loc-err', 'aria-label': t('Erreur') }) : null);
   return h('nav', { class: 'locs', 'aria-label': t('Emplacements') },
     btn(t('Mes fichiers'), 'home', current === null, () => onGo(null)),
-    ...list.map((s) => btn(s.name, kindIcon(s.kind), current === s.id, () => onGo(s.rootId, s), s)),
+    ...list.map((s) => btn(s.name, kindGlyph(s.kind), current === s.id, () => onGo(s.rootId, s), s)),
     onManage ? h('button', { type: 'button', class: 'loc manage', onclick: onManage, title: t('Stockages externes') },
       icon(d.canAdd ? 'plus' : 'more'), h('span', {}, d.canAdd ? t('Ajouter un stockage') : t('Stockages'))) : null);
 }
@@ -106,7 +108,7 @@ export async function storagesDialog({ me, onChange = () => {}, onOpen = null } 
           h('label', { class: 'st-check' }, write, t('… en écriture (sinon lecture seule)')));
       }
       return h('li', { class: 'st-row' },
-        h('span', { class: 'st-ic' }, icon(kindIcon(s.kind))),
+        h('span', { class: 'st-ic' }, kindGlyph(s.kind)),
         h('div', { class: 'st-main' }, h('strong', {}, s.name),
           h('span', { class: 'mut st-sub' }, [kindLabel(s.kind), s.detail || null, s.owner ? t('partagé par {name}', { name: s.owner }) : null].filter(Boolean).join(' · ')),
           h('div', { class: 'st-badges' },
@@ -122,7 +124,7 @@ export async function storagesDialog({ me, onChange = () => {}, onOpen = null } 
     const add = d.canAdd ? h('div', { class: 'st-add' }, h('h3', {}, t('Ajouter un stockage')),
       h('div', { class: 'st-kinds' }, ...kinds.map((k) => h('button', { type: 'button', class: 'st-kind', disabled: !k.available,
         title: k.available ? '' : k.id === 'gdrive' ? t('L\'administrateur doit d\'abord régler Google Drive (Administration → Stockages).') : t('Aucun répertoire autorisé (EXTERNAL_DIRS).'),
-        onclick: () => addDialog(k, { admin, changed }) }, icon(kindIcon(k.id)), h('strong', {}, kindLabel(k.id)),
+        onclick: () => addDialog(k, { admin, changed }) }, kindGlyph(k.id), h('strong', {}, kindLabel(k.id)),
         h('span', { class: 'mut' }, { nextcloud: t('Connexion par votre Nextcloud'), gdrive: t('Mon Drive'), webdav: t('NAS, kDrive, ownCloud…'), local: t('Répertoire monté sur le serveur') }[k.id])))),
       d.encrypted ? null : h('p', { class: 'hint warn-text' }, t('CRAFTY_SECRET n\'est pas défini : les identifiants des stockages sont gardés en clair dans la base.')))
       : h('p', { class: 'mut' }, t('L\'administrateur n\'autorise pas les stockages externes personnels.'));

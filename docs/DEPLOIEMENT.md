@@ -245,17 +245,23 @@ scellés par `CRAFTY_SECRET`, et ne sont jamais renvoyés au navigateur.
   par défaut : seul un administrateur peut relier un stockage à 10.x, 192.168.x, localhost…, pour qu'un compte ne se serve
   pas de Crafty pour sonder le réseau interne ; le contrôle porte sur l'adresse réellement résolue à la connexion, et les
   redirections vers un autre hôte sont refusées).
-- **Google Drive** : créer dans Google Cloud un projet, activer l'API Google Drive, configurer l'écran de consentement
-  (application « Externe » ; tant qu'elle n'est pas validée par Google, ajouter les comptes Google autorisés comme
-  utilisateurs de test, et le jeton de renouvellement expire après 7 jours), puis un client OAuth « Application Web » avec
-  l'adresse de redirection affichée dans *Administration → Stockages* (`https://crafty.example.com/api/storages/google/callback`,
-  d'où `PUBLIC_ORIGIN`). Portée demandée : `drive` (accès complet au Drive de l'utilisateur).
+- **Google Drive** : dans Google Cloud,
+  1. **activer l'API Google Drive** (*APIs & Services › Library*) ; sinon, à l'ouverture du stockage : « L'API Google Drive
+     n'est pas activée… » ;
+  2. écran de consentement : type d'utilisateur **Externe** (en « Interne », un compte gmail.com est refusé : erreur 403
+     `org_internal`), statut « Testing », comptes Google autorisés ajoutés dans *Test users* ; portée
+     `https://www.googleapis.com/auth/drive` (accès complet au Drive), à saisir à la main si elle n'est pas listée. Google la
+     classe « restreinte » : en « Testing », l'accès expire après 7 jours (« Reconnecter » dans *Stockages externes*) ;
+  3. client OAuth « Application Web », avec l'adresse de redirection affichée dans *Administration → Stockages*
+     (`https://crafty.example.com/api/storages/google/callback`, d'où `PUBLIC_ORIGIN`) ; identifiant et secret à recopier
+     dans cette même page.
 - **Répertoire du serveur** : monter le répertoire dans le conteneur (volume Coolify) et le lister dans `EXTERNAL_DIRS`.
   Liens symboliques et fichiers cachés ignorés ; écriture par fichier temporaire puis renommage.
 
 Vérifié par les tests (`test/storage.test.js`) contre un faux serveur WebDAV / Nextcloud et un répertoire local, et dans le
-navigateur (répertoire du serveur ouvert dans PdfCraft, enregistrement, conflit). **Non vérifié contre un vrai Nextcloud, un
-vrai serveur WebDAV ni Google Drive** (le connecteur Google est écrit d'après la documentation de l'API Drive v3).
+navigateur (répertoire du serveur ouvert dans PdfCraft, enregistrement, conflit). **Google Drive vérifié en production** le
+12/12/2026 : connexion, ouverture d'un document dans une application, modification et enregistrement. **Non vérifié contre un
+vrai Nextcloud ni un vrai serveur WebDAV.**
 
 ## 12. Liste de mise en service
 

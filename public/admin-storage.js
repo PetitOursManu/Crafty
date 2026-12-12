@@ -2,7 +2,7 @@
 // répertoires du serveur (EXTERNAL_DIRS) et liste de tous les stockages reliés (src/storage.js).
 import { api, h, icon, toast, confirmDialog, formatDateTime } from '/ui.js';
 import { t } from '/i18n.js';
-import { kindLabel, kindIcon } from '/storages.js';
+import { kindLabel, kindGlyph } from '/storages.js';
 
 function switchRow(title, hint, checked, onChange) {
   const input = h('input', { type: 'checkbox', role: 'switch', checked, onchange: () => onChange(input.checked) });
@@ -34,7 +34,7 @@ export async function renderStorage(el, { settings, onSettings }) {
   };
 
   const rows = d.storages.map((s) => h('tr', {},
-    h('td', {}, h('div', { class: 'who' }, icon(kindIcon(s.kind)), h('div', {}, h('strong', {}, s.name), h('div', { class: 'mut' }, [kindLabel(s.kind), s.detail].filter(Boolean).join(' · '))))),
+    h('td', {}, h('div', { class: 'who' }, kindGlyph(s.kind), h('div', {}, h('strong', {}, s.name), h('div', { class: 'mut' }, [kindLabel(s.kind), s.detail].filter(Boolean).join(' · '))))),
     h('td', {}, s.owner),
     h('td', {}, s.shared ? h('span', { class: 'badge accent' }, s.sharedWrite ? t('partagé en écriture') : t('partagé en lecture')) : h('span', { class: 'mut' }, '—'),
       s.error ? h('span', { class: 'badge danger' }, s.error === 'reauth' ? t('Connexion à refaire') : t('Accès refusé')) : null),

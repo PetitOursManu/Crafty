@@ -270,3 +270,7 @@ code.secret { display: block; margin-top: 6px; font: 600 14px/1.5 ui-monospace, 
 label.btn.disabled { opacity: .55; pointer-events: none; }
 .st-check { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .st-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+/* Logo d'un service (Google Drive) à la place d'une icône de trait : couleurs d'origine. */
+img.i.brand { width: 18px; height: 18px; flex: none; object-fit: contain; }
+.loc img.i.brand { width: 16px; height: 16px; }
+.st-kind img.i.brand { width: 22px; height: 22px; margin-bottom: 4px; }
