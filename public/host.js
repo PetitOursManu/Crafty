@@ -72,13 +72,40 @@ function setStatus() {
   s.className = `status ${cls}`;
   $('statusText').textContent = text;
   s.title = text;
+  // Barre réduite : la poignée garde l'état du document (pastille, texte au survol).
+  const handle = $('barShow'), label = t('Afficher la barre de Crafty');
+  handle.className = `bar-handle ${cls}`;
+  handle.title = `${label} · ${text}`;
+  handle.setAttribute('aria-label', `${label} (${text})`);
+}
+
+// ---------- Barre repliable ----------
+// Choix de l'utilisateur, gardé dans ce navigateur (craft-bar) : barre réduite = toute la hauteur pour l'application ;
+// une poignée en haut au centre rouvre la barre. L'alerte « fichier non sauvegardé » reste une notification, visible dans
+// les deux cas.
+function setBar(collapsed, { remember = true, focus = false } = {}) {
+  document.body.classList.toggle('bar-collapsed', collapsed);
+  $('barShow').hidden = !collapsed;
+  $('barHide').setAttribute('aria-expanded', String(!collapsed));
+  if (remember) try { if (collapsed) localStorage.setItem('craft-bar', 'collapsed'); else localStorage.removeItem('craft-bar'); } catch {}
+  if (focus) (collapsed ? $('barShow') : $('barHide')).focus();
+}
+function initBar() {
+  $('barHide').append(icon('chevronUp'));
+  $('barShow').append(icon('chevronDown'));
+  $('barHide').onclick = () => setBar(true, { focus: true });
+  $('barShow').onclick = () => setBar(false, { focus: true });
+  let collapsed = false;
+  try { collapsed = localStorage.getItem('craft-bar') === 'collapsed'; } catch {}
+  setBar(collapsed, { remember: false });
 }
 function setDoc(name, path) {
   $('docName').textContent = name;
   $('docPath').textContent = path ?? '';
   document.title = `${name} · ${app.name}`;
 }
-const pathText = (file) => [t('Mes fichiers'), ...(file.path || []).map((p) => p.name)].join(' › ');
+// Fichier d'un stockage externe : son chemin commence par le nom du stockage (pas par « Mes fichiers »).
+const pathText = (file) => (file.storage ? [] : [t('Mes fichiers')]).concat((file.path || []).map((p) => p.name)).join(' › ');
 // Le document affiché dans l'en-tête devient `file` (dernier ouvert ou enregistré).
 async function showFile(file) {
   if (!file.path) file = await api(`/api/files/${file.id}`);
@@ -738,6 +765,7 @@ addEventListener('beforeunload', (e) => { if (state.dirty || state.unsaved || st
 let t0 = performance.now();
 async function main() {
   translateDom();
+  initBar();
   me = await api('/api/me');
   syncTheme(me);
   state.guest = !!me.guest;

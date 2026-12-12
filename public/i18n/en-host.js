@@ -9,6 +9,8 @@ export default {
   'Assistant IA': 'AI assistant',
   'Application': 'App',
   'Chargement de l\'application…': 'Loading the app…',
+  'Réduire la barre de Crafty': 'Collapse the Crafty bar',
+  'Afficher la barre de Crafty': 'Show the Crafty bar',
   'Journal (débogage)': 'Log (debug)',
   'simuler un échec': 'simulate a failure',
   'effacer': 'clear',
