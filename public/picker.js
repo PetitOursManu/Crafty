@@ -3,6 +3,7 @@
 // et « Importer depuis l'ordinateur » (envoi dans le dossier affiché, puis remise directe à l'application).
 import { api, h, icon, dialog, toast, extOf, extColor, formatSize, formatDate } from '/ui.js';
 import { t } from '/i18n.js';
+import { locationsBar } from '/storages.js';
 
 function fileBadge(name) {
   const ext = extOf(name).slice(0, 4).toUpperCase() || '—';
@@ -25,6 +26,7 @@ export function pickFiles({ title = 'Ouvrir', exts = [], multiple = false, folde
     const selected = new Map();
     const ok = (name) => !exts.length || exts.includes(extOf(name));
     const crumbs = h('nav', { class: 'pk-crumbs', 'aria-label': t('Emplacement') });
+    const locs = h('div');
     const search = h('input', { type: 'search', placeholder: t('Rechercher dans ce dossier'), 'aria-label': t('Rechercher dans ce dossier') });
     const list = h('ul', { class: 'pk-list', role: 'listbox', 'aria-multiselectable': multiple ? 'true' : 'false', 'aria-label': t('Fichiers') });
     const count = h('span', { class: 'mut pk-count' });
@@ -37,7 +39,7 @@ export function pickFiles({ title = 'Ouvrir', exts = [], multiple = false, folde
     const finish = (files) => { dlg.result = files; dlg.close(files ? 'ok' : 'cancel'); };
     // Titre : traduit ici (l'appelant peut passer le texte français ou déjà traduit).
     const dlg = dialog({ title: t(title), wide: true,
-      body: h('div', { class: 'pk' }, h('div', { class: 'pk-top' }, crumbs, search), list, hint, osInput),
+      body: h('div', { class: 'pk' }, locs, h('div', { class: 'pk-top' }, crumbs, search), list, hint, osInput),
       actions: [importBtn, h('span', { class: 'pk-spacer' }), count, h('button', { class: 'btn', value: 'cancel', formnovalidate: true }, t('Annuler')), openBtn],
       onClose: () => resolve(dlg.result || null) });
     dlg.classList.add('picker-dlg');
@@ -59,7 +61,8 @@ export function pickFiles({ title = 'Ouvrir', exts = [], multiple = false, folde
     }
     function render() {
       const f = filter.toLowerCase();
-      const parts = [{ id: null, name: t('Mes fichiers') }, ...data.path];
+      const parts = data.storage ? data.path : [{ id: null, name: t('Mes fichiers') }, ...data.path];
+      importBtn.disabled = !!data.storage?.readOnly;
       crumbs.replaceChildren(...parts.flatMap((p, i) => [i ? icon('chevron', 'sep') : null,
         h('button', { type: 'button', 'aria-current': i === parts.length - 1 ? 'location' : null, onclick: () => go(p.id) }, p.name)]).filter(Boolean));
       const folders = data.folders.filter((x) => !f || x.name.toLowerCase().includes(f));
@@ -83,6 +86,7 @@ export function pickFiles({ title = 'Ouvrir', exts = [], multiple = false, folde
         data = await api(`/api/fs?folder=${encodeURIComponent(id || 'root')}`);
         folder = data.folder?.id ?? null;
         filter = ''; search.value = '';
+        locationsBar({ current: data.storage?.id ?? null, onGo: (rid) => go(rid) }).then((b) => locs.replaceChildren(...(b ? [b] : [])));
         render();
       } catch (e) { list.replaceChildren(h('li', { class: 'pk-empty error-text' }, e.message)); }
     }

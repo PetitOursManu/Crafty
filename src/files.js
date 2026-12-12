@@ -104,9 +104,10 @@ export function createFiles({ db, dataDir, log, settings }) {
   }
 
   // Reçoit le corps en flux vers data/tmp : taille limitée, quota vérifié, SHA-256 calculé, signature contrôlée.
-  async function receive(req, user, name, replacingSize = 0) {
+  // quota: false : fichier destiné à un stockage externe (src/storage.js), qui a son propre espace.
+  async function receive(req, user, name, { quota: counted = true } = {}) {
     const { max_file_size: max } = settings();
-    const { used, quota } = usage(user);
+    const { used, quota } = counted ? usage(user) : { used: 0, quota: Infinity };
     const declared = Number(req.headers['content-length'] || 0);
     if (declared > max) throw err(413, 'Fichier trop gros.');
     if (used + declared > quota) throw err(507, 'Espace de stockage plein.');
@@ -164,6 +165,22 @@ export function createFiles({ db, dataDir, log, settings }) {
     })();
     await Promise.all(pruned.map((id) => unlink(blobPath(id)).catch(() => {})));
     return vid;
+  }
+
+  // Range un fichier reçu (data/tmp) dans un dossier du compte : nouveau fichier (nom libre), ou nouvelle version du fichier
+  // de ce nom si replace.
+  async function storeNew(user, folder, name, body, app, replace = false) {
+    const fid = folder?.id ?? null;
+    const existing = replace ? q.fileByName.get(user.id, fid, name) : null;
+    let file = existing;
+    if (!file) {
+      name = freeName((n) => q.fileByName.get(user.id, fid, n) || q.folderByName.get(user.id, fid, n), name);
+      const id = randomUUID(), now = Date.now();
+      q.insertFile.run(id, user.id, fid, name, app, now, now);
+      file = { id };
+    }
+    await addVersion(user, file, body, app);
+    return { file: fileOf(user, file.id), created: !existing, name };
   }
 
   const removeBlobs = (ids) => Promise.all(ids.map((id) => unlink(blobPath(id)).catch(() => {})));
@@ -317,19 +334,10 @@ export function createFiles({ db, dataDir, log, settings }) {
       let name;
       try { name = cleanName(decodeURIComponent(String(req.headers['x-file-name'] || ''))); } catch { name = null; }
       if (!name) throw err(400, 'Nom de fichier invalide.');
-      const fid = folder?.id ?? null;
-      const existing = req.query.replace ? q.fileByName.get(req.user.id, fid, name) : null;
       const body = await receive(req, req.user, name);
-      let file = existing;
-      if (!file) {
-        name = freeName((n) => q.fileByName.get(req.user.id, fid, n) || q.folderByName.get(req.user.id, fid, n), name);
-        const id = randomUUID(), now = Date.now();
-        q.insertFile.run(id, req.user.id, fid, name, appHeader(req), now, now);
-        file = { id };
-      }
-      await addVersion(req.user, file, body, appHeader(req));
-      log.audit(req, existing ? 'file.save' : 'file.upload', file.id, { name, size: body.size });
-      res.status(existing ? 200 : 201).json(fileJson(fileOf(req.user, file.id)));
+      const r = await storeNew(req.user, folder, name, body, appHeader(req), !!req.query.replace);
+      log.audit(req, r.created ? 'file.upload' : 'file.save', r.file.id, { name: r.name, size: body.size });
+      res.status(r.created ? 201 : 200).json(fileJson(r.file));
     }));
     app.get('/api/files/:id', requireUser, wrap((req, res) => {
       const f = fileOf(req.user, req.params.id);
@@ -496,5 +504,6 @@ export function createFiles({ db, dataDir, log, settings }) {
   const purgeTimer = setInterval(() => purgeTrash().catch(() => {}), 3_600_000);
   purgeTimer.unref?.();
   setTimeout(() => purgeTrash().catch(() => {}), 5_000).unref?.();
-  return { routes, usage, purgeUser, cleanTmp, purgeTrash, blobPath, liveFile: (id) => db.prepare('SELECT * FROM files WHERE id = ? AND deleted_at IS NULL').get(id) };
+  return { routes, usage, purgeUser, cleanTmp, purgeTrash, blobPath, receive, storeNew, fileOf, folderOf, fileJson, appHeader,
+    tmpFile: () => join(tmpDir, randomUUID()), versionOf: (id) => q.versionRow.get(id), liveFile: (id) => db.prepare('SELECT * FROM files WHERE id = ? AND deleted_at IS NULL').get(id) };
 }

@@ -227,7 +227,37 @@ ne peuvent pas poser (pas de connexion forcée au compte d'un autre). Le rôle n
 Vérifié par les tests (`test/sso.test.js`) avec des jetons signés comme le ferait Dashy. **Non vérifié avec une vraie
 instance de Dashy.**
 
-## 11. Liste de mise en service
+## 11. Stockages externes
+
+Chaque compte peut relier des espaces de fichiers hors de Crafty : **Nextcloud** (connexion par le navigateur, Login Flow v2,
+ou mot de passe d'application), **WebDAV** (NAS, kDrive, ownCloud, Hetzner Storage Box…), **Google Drive** (« Mon Drive »),
+et pour l'administrateur un **répertoire du serveur**. Ils apparaissent comme des emplacements à côté de « Mes fichiers »
+(accueil, boîte « Ouvrir » des applications, « Copier vers… »). Le serveur relaie tout : les identifiants restent en base,
+scellés par `CRAFTY_SECRET`, et ne sont jamais renvoyés au navigateur.
+
+- **Pas de versions, de corbeille, de miniatures, de favoris ni de liens de partage Crafty** sur un stockage externe : ceux du
+  stockage s'appliquent. Pas de quota Crafty ; taille maximale d'un fichier et contrôle de signature comme pour « Mes fichiers ».
+- **Enregistrer** remplace le fichier sur le stockage ; s'il a changé là-bas depuis son ouverture (client de synchronisation,
+  autre personne), Crafty refuse et propose « Remplacer quand même ».
+- **Partage par l'administrateur** : dans *menu du compte → Stockages externes*, la case « Accessible aux autres comptes »
+  (lecture seule, ou écriture). Les autres comptes y accèdent avec les identifiants de l'administrateur, sans les voir.
+- **Réglages** (*Administration → Stockages*) : stockages personnels autorisés ou non ; adresses privées pour tous (désactivé
+  par défaut : seul un administrateur peut relier un stockage à 10.x, 192.168.x, localhost…, pour qu'un compte ne se serve
+  pas de Crafty pour sonder le réseau interne ; le contrôle porte sur l'adresse réellement résolue à la connexion, et les
+  redirections vers un autre hôte sont refusées).
+- **Google Drive** : créer dans Google Cloud un projet, activer l'API Google Drive, configurer l'écran de consentement
+  (application « Externe » ; tant qu'elle n'est pas validée par Google, ajouter les comptes Google autorisés comme
+  utilisateurs de test, et le jeton de renouvellement expire après 7 jours), puis un client OAuth « Application Web » avec
+  l'adresse de redirection affichée dans *Administration → Stockages* (`https://crafty.example.com/api/storages/google/callback`,
+  d'où `PUBLIC_ORIGIN`). Portée demandée : `drive` (accès complet au Drive de l'utilisateur).
+- **Répertoire du serveur** : monter le répertoire dans le conteneur (volume Coolify) et le lister dans `EXTERNAL_DIRS`.
+  Liens symboliques et fichiers cachés ignorés ; écriture par fichier temporaire puis renommage.
+
+Vérifié par les tests (`test/storage.test.js`) contre un faux serveur WebDAV / Nextcloud et un répertoire local, et dans le
+navigateur (répertoire du serveur ouvert dans PdfCraft, enregistrement, conflit). **Non vérifié contre un vrai Nextcloud, un
+vrai serveur WebDAV ni Google Drive** (le connecteur Google est écrit d'après la documentation de l'API Drive v3).
+
+## 12. Liste de mise en service
 
 1. Ressource Coolify, volume `/data`, domaine, variables (§ 2, § 4).
 2. Premier déploiement : vérifier que la sonde de santé passe au vert.
@@ -237,3 +267,4 @@ instance de Dashy.**
 6. Activer la double authentification sur le compte administrateur.
 7. fail2ban (§ 7), puis sauvegarde hors du VPS (§ 5) avec un essai de restauration.
 8. SSO Dashy si souhaité (§ 10).
+9. Stockages externes si souhaité : client OAuth Google, `EXTERNAL_DIRS` (§ 11).

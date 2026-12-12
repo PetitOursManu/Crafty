@@ -9,6 +9,13 @@
       "port": 8787
     },
     {
+      "name": "craft-host-essai",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["server.js"],
+      "env": { "PORT": "8790", "DATA_DIR": "data/essai", "EXTERNAL_DIRS": "data/essai-ext" },
+      "port": 8790
+    },
+    {
       "name": "craft-host-sans-csp",
       "runtimeExecutable": "node",
       "runtimeArgs": ["server.js"],

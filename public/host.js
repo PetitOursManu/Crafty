@@ -117,7 +117,7 @@ async function showFile(file) {
   u.searchParams.set('file', file.id); u.searchParams.delete('folder');
   history.replaceState(null, '', u);
   setStatus();
-  if (!state.guest) {
+  if (!state.guest && !file.external) {
     api('/api/recents', { method: 'POST', body: { fileId: file.id, app: slug } }).catch(() => {}); // accès rapide de l'accueil
   }
 }
@@ -133,7 +133,7 @@ function scheduleThumb(delay) {
 }
 async function captureThumb() {
   const c = app.control?.thumb, a = iframe.contentWindow?.[slug];
-  if (!c || !state.file || !state.ready || typeof a?.execute !== 'function') return;
+  if (!c || !state.file || state.file.external || !state.ready || typeof a?.execute !== 'function') return;
   if (state.agentBusy || Date.now() - (state.lastInput || 0) < 3000 || document.visibilityState === 'hidden') return scheduleThumb(3000);
   try {
     const r = await apiCall(a, c, {});
@@ -146,7 +146,7 @@ async function captureThumb() {
 }
 function track(appName, file) {
   state.docs[appName] = file;
-  if (edits(app, file.name)) api(`/api/files/${file.id}`, { method: 'PATCH', body: { lastApp: slug } }).catch(() => {});
+  if (edits(app, file.name) && !file.external) api(`/api/files/${file.id}`, { method: 'PATCH', body: { lastApp: slug } }).catch(() => {});
 }
 
 // ---------- Alerte « fichier non sauvegardé » ----------
@@ -338,7 +338,7 @@ function saveAsDialog(suggested) {
     const input = h('input', { type: 'text', value: suggested, required: true, maxlength: 255, spellcheck: false });
     const errEl = h('div', { class: 'error-text', role: 'alert' });
     const where = h('div', { class: 'mut' }, t('Dans : …'));
-    listFolder(state.folderId).then((d) => { where.textContent = t('Dans : {path}', { path: [t('Mes fichiers'), ...d.path.map((p) => p.name)].join(' › ') }); }).catch(() => {});
+    listFolder(state.folderId).then((d) => { where.textContent = t('Dans : {path}', { path: (d.storage ? [] : [t('Mes fichiers')]).concat(d.path.map((p) => p.name)).join(' › ') }); }).catch(() => {});
     const dlg = dialog({ title: t('Enregistrer sous'),
       body: h('div', { class: 'form' }, h('label', { class: 'field' }, t('Nom du fichier'), input), where, errEl),
       actions: [h('button', { class: 'btn', value: 'cancel', formnovalidate: true }, t('Annuler')), h('button', { class: 'btn primary', value: 'ok' }, t('Enregistrer'))],
@@ -405,6 +405,8 @@ async function store(target, bytes) {
   if (debug && $('simFail').checked) throw new Error(t('échec simulé (débogage)'));
   const headers = { 'X-App': slug };
   if (target.auto) headers['X-Autosave'] = '1';
+  // Stockage externe : version connue envoyée, le serveur refuse si le fichier a changé là-bas entre-temps.
+  if (target.kind === 'put' && target.doc?.external && target.doc.versionId && !target.force) headers['X-Base-Version'] = target.doc.versionId;
   if (target.kind === 'put') return api(`/api/files/${target.fileId}/content`, { method: 'PUT', body: bytes, headers });
   headers['X-File-Name'] = encodeURIComponent(target.name);
   return api(`/api/files?folder=${encodeURIComponent(target.folderId || 'root')}${target.replace ? '&replace=1' : ''}`, { method: 'POST', body: bytes, headers });
@@ -416,6 +418,7 @@ async function saveTo(target, bytes, msg) {
   try {
     const file = await store(target, bytes);
     entry.status = 'ok'; entry.fileId = file.id;
+    for (const k of Object.keys(state.docs)) if (state.docs[k].id === file.id) state.docs[k] = { ...state.docs[k], ...file };
     log('info', `stocké : ${file.name} (${file.versions} version(s))`, 'out');
     if (!target.auto) scheduleThumb(3000);
     dataSync?.flush();
@@ -429,7 +432,9 @@ async function saveTo(target, bytes, msg) {
   } catch (e) {
     entry.status = 'error'; entry.error = e.message;
     log('info', `échec du stockage : ${e.message}`, 'err');
-    state.unsaved = { name: target.name, error: e.message, retry: () => saveTo(target, bytes, msg) };
+    state.unsaved = e.status === 409 && e.data?.conflict
+      ? { name: target.name, error: t('le fichier a changé sur le stockage externe depuis son ouverture'), retryLabel: t('Remplacer quand même'), retry: () => saveTo({ ...target, force: true }, bytes, msg) }
+      : { name: target.name, error: e.message, retry: () => saveTo(target, bytes, msg) };
   } finally {
     state.saving = false;
     showUnsaved();

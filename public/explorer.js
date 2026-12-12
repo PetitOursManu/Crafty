@@ -7,6 +7,7 @@ import { t, locale, translateDom } from '/i18n.js';
 import { mountAgent } from '/agent.js';
 import { explorerTools } from '/explorer-agent.js';
 import { quickAccess, trashView, wantThumb, thumbUrl, shareDialog } from '/explorer-more.js';
+import { locationsBar, storagesDialog, storageNotice, listStorages } from '/storages.js';
 
 const $ = (id) => document.getElementById(id);
 const SVGNS = 'http://www.w3.org/2000/svg';
@@ -107,12 +108,15 @@ function enter(el) {
 let quick = null, trash = null, quickTimer = null;
 async function load(folderId = state.folder?.id ?? null, { push = false } = {}) {
   const data = await api(`/api/fs?folder=${encodeURIComponent(folderId || 'root')}`);
-  Object.assign(state, { folder: data.folder, path: data.path, folders: data.folders, files: data.files, trash: data.trash, inTrash: false });
+  Object.assign(state, { folder: data.folder, path: data.path, folders: data.folders, files: data.files, trash: data.trash, inTrash: false, storage: data.storage || null });
+  renderLocations();
+  $('newFolder').disabled = $('upload').disabled = !!state.storage?.readOnly;
+  $('uploadBtn').classList.toggle('disabled', !!state.storage?.readOnly);
   $('filesSection').classList.remove('in-trash');
   renderTrashBtn();
   for (const k of state.sel) if (!findItem(k)) state.sel.delete(k);
   if (state.anchor && !findItem(state.anchor)) state.anchor = null;
-  renderUsage(data.usage);
+  if (state.storage) storageUsage(state.storage.id); else renderUsage(data.usage);
   renderCrumbs();
   render();
   enter($('items'));
@@ -133,6 +137,20 @@ function renderUsage(u) {
   bar.firstChild.style.width = `${(ratio * 100).toFixed(1)}%`;
   $('usage').replaceChildren(h('span', {}, t('{used} sur {quota}', { used: formatSize(u.used), quota: formatSize(u.quota) })), bar);
   $('usage').hidden = false;
+}
+// Jauge d'un stockage externe : son propre espace (s'il le donne), sinon rien.
+async function storageUsage(sid) {
+  try { const u = await api(`/api/storages/${sid}/usage`); if (state.storage?.id !== sid) return;
+    if (u.used != null && u.total) renderUsage({ used: u.used, quota: u.total }); else $('usage').hidden = true; } catch { $('usage').hidden = true; }
+}
+// Emplacements : Mes fichiers et les stockages externes du compte (storages.js).
+const goTo = (id) => load(id, { push: true }).catch((e) => toast({ type: 'error', title: t('Emplacement inaccessible'), detail: e.message }));
+const manageStorages = () => storagesDialog({ me: state.me, onChange: renderLocations, onOpen: (s) => goTo(s.rootId) });
+async function renderLocations() {
+  const bar = await locationsBar({ current: state.storage?.id ?? null, onGo: goTo, onManage: manageStorages });
+  const el = $('locations');
+  el.hidden = !bar;
+  el.replaceChildren(...(bar ? [bar] : []));
 }
 function renderTrashBtn() {
   const tr = state.trash || { days: 0, count: 0 };
@@ -155,7 +173,7 @@ async function showTrash({ push = false } = {}) {
   await trash.render();
 }
 function renderCrumbs() {
-  const parts = [{ id: null, name: t('Mes fichiers') }, ...state.path];
+  const parts = state.storage ? state.path : [{ id: null, name: t('Mes fichiers') }, ...state.path];
   const nav = $('crumbs');
   nav.replaceChildren();
   parts.forEach((p, i) => {
@@ -246,7 +264,7 @@ function itemEl(kind, x) {
   });
   if (!isFile) dropTarget(el, x.id);
   // Miniature d'une image, faite quand l'élément devient visible.
-  if (isFile && !x.thumb) wantThumb(el, x, (v) => { x.thumb = v; clearTimeout(quickTimer); quickTimer = setTimeout(() => quick?.refresh(), 800); const th = el.querySelector('.thumb'); th.classList.add('has-img'); th.firstChild.replaceWith(h('img', { src: thumbUrl(x), alt: '', loading: 'lazy', draggable: 'false' })); });
+  if (isFile && !x.thumb && !x.external) wantThumb(el, x, (v) => { x.thumb = v; clearTimeout(quickTimer); quickTimer = setTimeout(() => quick?.refresh(), 800); const th = el.querySelector('.thumb'); th.classList.add('has-img'); th.firstChild.replaceWith(h('img', { src: thumbUrl(x), alt: '', loading: 'lazy', draggable: 'false' })); });
   return el;
 }
 async function toggleFavorite(kind, x) {
@@ -320,6 +338,8 @@ function showSelectionMenu(at) {
     { label: t('Télécharger'), icon: 'download', hint: files.length < items.length ? (files.length > 1 ? t('{n} fichiers', { n: files.length }) : t('{n} fichier', { n: files.length })) : null,
       disabled: !files.length, onClick: () => downloadMany(files) },
     { label: t('Déplacer vers…'), icon: 'move', onClick: () => moveDialog(items) },
+    { label: t('Copier vers…'), icon: 'copy', hint: files.length < items.length ? (files.length > 1 ? t('{n} fichiers', { n: files.length }) : t('{n} fichier', { n: files.length })) : null,
+      disabled: !files.length, onClick: () => moveDialog(files, { copy: true }) },
     { separator: true },
     { label: t('Supprimer'), icon: 'trash', danger: true, hint: t('Suppr'), onClick: () => removeMany(items) },
   ], at);
@@ -392,15 +412,16 @@ function installLasso(area) {
 
 // ---------- Menus ----------
 function showItemMenu(kind, x, at) {
+  const ro = !!state.storage?.readOnly, external = !!x.external;
   if (kind === 'd') {
     return openMenu([
       { label: t('Ouvrir'), icon: 'open', onClick: () => load(x.id, { push: true }) },
-      { label: x.favorite ? t('Retirer des favoris') : t('Ajouter aux favoris'), icon: 'star', onClick: () => toggleFavorite(kind, x) },
-      { separator: true },
-      { label: t('Renommer'), icon: 'edit', hint: 'F2', onClick: () => rename(kind, x) },
-      { label: t('Déplacer vers…'), icon: 'move', onClick: () => moveDialog([{ kind, x }]) },
-      { separator: true },
-      { label: t('Supprimer'), icon: 'trash', danger: true, hint: t('Suppr'), onClick: () => remove(kind, x) },
+      external ? null : { label: x.favorite ? t('Retirer des favoris') : t('Ajouter aux favoris'), icon: 'star', onClick: () => toggleFavorite(kind, x) },
+      ro ? null : { separator: true },
+      ro ? null : { label: t('Renommer'), icon: 'edit', hint: 'F2', onClick: () => rename(kind, x) },
+      ro ? null : { label: t('Déplacer vers…'), icon: 'move', onClick: () => moveDialog([{ kind, x }]) },
+      ro ? null : { separator: true },
+      ro ? null : { label: t('Supprimer'), icon: 'trash', danger: true, hint: t('Suppr'), onClick: () => remove(kind, x) },
     ], at);
   }
   const def = defaultApp(x);
@@ -420,13 +441,14 @@ function showItemMenu(kind, x, at) {
     ] } : null,
     { separator: true },
     { label: t('Télécharger'), icon: 'download', onClick: () => downloadFile(x) },
-    { label: t('Partager…'), icon: 'share', onClick: () => shareDialog(x) },
-    { label: x.favorite ? t('Retirer des favoris') : t('Ajouter aux favoris'), icon: 'star', onClick: () => toggleFavorite(kind, x) },
-    { label: t('Versions…'), icon: 'history', hint: `${x.versions ?? 1}`, onClick: () => versionsDialog(x) },
-    { label: t('Renommer'), icon: 'edit', hint: 'F2', onClick: () => rename(kind, x) },
-    { label: t('Déplacer vers…'), icon: 'move', onClick: () => moveDialog([{ kind, x }]) },
-    { separator: true },
-    { label: t('Supprimer'), icon: 'trash', danger: true, hint: t('Suppr'), onClick: () => remove(kind, x) },
+    external ? null : { label: t('Partager…'), icon: 'share', onClick: () => shareDialog(x) },
+    external ? null : { label: x.favorite ? t('Retirer des favoris') : t('Ajouter aux favoris'), icon: 'star', onClick: () => toggleFavorite(kind, x) },
+    external ? null : { label: t('Versions…'), icon: 'history', hint: `${x.versions ?? 1}`, onClick: () => versionsDialog(x) },
+    ro ? null : { label: t('Renommer'), icon: 'edit', hint: 'F2', onClick: () => rename(kind, x) },
+    ro ? null : { label: t('Déplacer vers…'), icon: 'move', onClick: () => moveDialog([{ kind, x }]) },
+    { label: t('Copier vers…'), icon: 'copy', onClick: () => moveDialog([{ kind, x }], { copy: true }) },
+    ro ? null : { separator: true },
+    ro ? null : { label: t('Supprimer'), icon: 'trash', danger: true, hint: t('Suppr'), onClick: () => remove(kind, x) },
   ], at);
 }
 function showAreaMenu(at) {
@@ -503,25 +525,44 @@ async function downloadMany(files) {
     downloadFile(x);
   }
 }
-function moveDialog(items) {
+// Déplacer (dans le même emplacement) ou copier des fichiers (vers n'importe quel emplacement où l'on peut écrire).
+async function copyItems(items, targetId) {
+  const tst = toast({ title: items.length > 1 ? t('Copie de {n} fichiers…', { n: items.length }) : t('Copie de « {name} »…', { name: items[0].x.name }), timeout: 0, closable: false });
+  let ok = 0;
+  const errors = [];
+  for (const { x } of items) {
+    try { await api(`/api/files/${encodeURIComponent(x.id)}/copy`, { method: 'POST', body: { folderId: targetId } }); ok++; }
+    catch (e) { errors.push(t('{name} : {error}', { name: x.name, error: e.message })); }
+  }
+  tst.close();
+  if (ok) toast({ title: ok > 1 ? t('{n} fichiers copiés.', { n: ok }) : t('{n} fichier copié.', { n: ok }) });
+  for (const e of errors) toast({ type: 'error', title: t('Copie impossible'), detail: e });
+  await load();
+}
+function moveDialog(items, { copy = false } = {}) {
   let cur = null;
   const kind = items.length === 1 ? items[0].kind : null, x = items[0].x;
   const movingFolders = new Set(items.filter((s) => s.kind === 'd').map((s) => s.x.id));
   const list = h('ul', { class: 'picker-list' });
   const where = h('div', { class: 'mut' });
+  const locs = h('div');
   const go = async (id) => {
-    const d = await api(`/api/fs?folder=${encodeURIComponent(id || 'root')}`);
+    let d;
+    try { d = await api(`/api/fs?folder=${encodeURIComponent(id || 'root')}`); } catch (e) { toast({ type: 'error', title: t('Emplacement inaccessible'), detail: e.message }); return; }
     cur = d.folder?.id ?? null;
-    where.textContent = [t('Mes fichiers'), ...d.path.map((p) => p.name)].join(' › ');
+    where.textContent = (d.storage ? d.path.map((p) => p.name) : [t('Mes fichiers'), ...d.path.map((p) => p.name)]).join(' › ');
+    if (copy) locationsBar({ current: d.storage?.id ?? null, onGo: (rid) => go(rid), writable: true }).then((b) => locs.replaceChildren(...(b ? [b] : [])));
     const up = d.path.length ? d.path[d.path.length - 2]?.id ?? null : undefined;
     list.replaceChildren(
       up !== undefined ? h('li', {}, h('button', { type: 'button', onclick: () => go(up) }, icon('back'), t('Dossier parent'))) : null,
       ...d.folders.map((f) => h('li', {}, h('button', { type: 'button', disabled: movingFolders.has(f.id), onclick: () => go(f.id) }, folderIcon(), f.name))));
     if (!list.children.length) list.append(h('li', { class: 'mut' }, t('Aucun sous-dossier.')));
   };
-  dialog({ title: kind ? t('Déplacer « {name} »', { name: x.name }) : t('Déplacer {n} éléments', { n: items.length }), body: h('div', { class: 'picker' }, where, list),
-    actions: [h('button', { class: 'btn', value: 'cancel' }, t('Annuler')), h('button', { class: 'btn primary', value: 'ok' }, t('Déplacer ici'))],
-    onClose: (v) => { if (v === 'ok') moveItems(items.map((s) => ({ kind: s.kind, id: s.x.id, name: s.x.name })), cur); } });
+  const title = copy ? (kind ? t('Copier « {name} »', { name: x.name }) : t('Copier {n} fichiers', { n: items.length }))
+    : kind ? t('Déplacer « {name} »', { name: x.name }) : t('Déplacer {n} éléments', { n: items.length });
+  dialog({ title, body: h('div', { class: 'picker' }, locs, where, list),
+    actions: [h('button', { class: 'btn', value: 'cancel' }, t('Annuler')), h('button', { class: 'btn primary', value: 'ok' }, copy ? t('Copier ici') : t('Déplacer ici'))],
+    onClose: (v) => { if (v !== 'ok') return; if (copy) copyItems(items, cur); else moveItems(items.map((s) => ({ kind: s.kind, id: s.x.id, name: s.x.name })), cur); } });
   go(state.folder?.id ?? null);
 }
 async function versionsDialog(file) {
@@ -662,9 +703,12 @@ async function main() {
   quick.refresh();
   const qs = new URLSearchParams(location.search);
   if (qs.has('sso')) import('/account.js').then((m) => m.ssoNotice()).catch(() => {}); // retour de Dashy (liaison du compte)
+  if (qs.has('storage')) storageNotice(); // retour de Google (stockage Google Drive)
   if (qs.has('kosmy')) import('/account.js').then((m) => m.kosmyNotice()).catch(() => {}); // retour de Kosmy Board (liaison du compte)
   await load(qs.get('folder'));
   if (qs.has('trash')) await showTrash();
+  if (qs.has('storages')) { history.replaceState(history.state, '', location.pathname + location.search.replace(/[?&]storages=1/, '').replace(/^&/, '?')); manageStorages(); }
+  listStorages().catch(() => {});
   // Assistant IA (si l'admin l'a ouvert à ce compte) : outils de l'explorateur.
   mountAgent({
     button: $('agentBtn'),

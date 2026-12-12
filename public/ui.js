@@ -76,6 +76,11 @@ const ICONS = {
   send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/>',
   stop: '<rect x="6" y="6" width="12" height="12" rx="2"/>',
   save: '<path d="M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/>',
+  cloud: '<path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4.5 4.5 0 0 1-.5 9.5z"/>',
+  server: '<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>',
+  drive: '<path d="M8.5 4h7l5 8.5-3.5 6h-10l-3.5-6z"/><path d="M8.5 4l5 8.5h7M3.5 12.5h10L10 18.5"/>',
+  lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
   home: '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
 };
 export function icon(name, cls = '') {
@@ -328,6 +333,7 @@ export function accountButton(me) {
         onClick: () => import('/account.js').then((m) => m.startKosmyLink()).catch((e) => toast({ type: 'error', title: t('Liaison avec Kosmy Board impossible'), detail: e.message })) },
       !me.guest && me.user.kosmy && me.user.hasPassword !== false && { label: t('Délier de Kosmy Board…'), icon: 'grid',
         onClick: () => import('/account.js').then((m) => m.kosmyUnlinkDialog()).catch((e) => toast({ type: 'error', title: t('Chargement impossible'), detail: e.message })) },
+      !me.guest && { label: t('Stockages externes…'), icon: 'cloud', onClick: () => { location.href = '/?storages=1'; } },
       !me.guest && me.user.role === 'admin' && { label: t('Administration'), icon: 'shield', onClick: () => { location.href = '/admin.html'; } },
       { separator: true },
       me.guest ? { label: t('Se connecter'), icon: 'user', onClick: () => logout(me) } : { label: t('Se déconnecter'), icon: 'logout', onClick: () => logout(me) },
