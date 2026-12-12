@@ -1,8 +1,33 @@
 # Crafty (craft-host)
 
 Héberge les applications web Craft (PdfCraft, WordCraft…) derrière une connexion, avec un espace de fichiers
-par compte (dossiers, versions, quotas). Les applications tournent dans le navigateur ; le serveur authentifie,
-stocke les fichiers et sert les zips officiels sans les modifier. Décisions et règles : `CLAUDE.md`.
+par compte (dossiers, versions, quotas) et, si on le souhaite, des stockages externes (Nextcloud, WebDAV, Google Drive).
+Les applications tournent dans le navigateur ; le serveur authentifie, stocke les fichiers et sert les zips officiels sans
+les modifier. Décisions et règles : `CLAUDE.md`.
+
+![Accueil : les applications par genre, puis les emplacements (Mes fichiers, stockages externes) et l'explorateur de fichiers](docs/captures/accueil.png)
+
+| Une application dans Crafty | Barre de Crafty réduite |
+|---|---|
+| ![WordCraft ouvert dans Crafty, avec la barre du haut : document, état d'enregistrement, outils, assistant](docs/captures/application.png) | ![La même application avec la barre réduite : seule une poignée violette au logo de Crafty reste en haut](docs/captures/barre-reduite.png) |
+
+| Thème sombre | Stockages externes |
+|---|---|
+| ![L'accueil en thème sombre](docs/captures/accueil-sombre.png) | ![Ajouter un stockage : Nextcloud, Google Drive, WebDAV, dossier du serveur](docs/captures/stockages.png) |
+
+## Ce que fait Crafty
+
+- **Applications** : les 18 applications web du catalogue Craft, chacune dans une page hôte qui ouvre et enregistre les
+  fichiers du compte (sauvegarde automatique, versions, thème du compte). La barre du haut se réduit à une poignée pour
+  laisser toute la hauteur à l'application.
+- **Fichiers** : dossiers, glisser-déposer, versions, corbeille, favoris et récents, miniatures, liens de partage, quotas.
+- **Stockages externes** : chaque compte relie son Nextcloud (connexion par le navigateur), un WebDAV ou son Google Drive ;
+  l'administrateur peut aussi relier un répertoire du serveur et partager ses stockages avec les autres comptes. Ils
+  s'ouvrent comme « Mes fichiers », dans l'accueil et dans les applications (voir `docs/DEPLOIEMENT.md` § 11).
+- **Comptes** : premier compte administrateur, comptes créés par l'admin, double authentification, connexion avec Dashy ou
+  Kosmy Board, mode invité.
+- **Assistant IA** (facultatif) : pilote l'explorateur et les applications qui ont une interface de commandes.
+- Interface en français ou en anglais selon le navigateur, thème clair ou sombre.
 
 ## Démarrer en local
 
@@ -31,13 +56,14 @@ Ouvrir http://localhost:8787/ : le premier compte créé devient administrateur.
 | `TRUST_PROXY` | désactivé | Nombre de mandataires de confiance (Cloudflare + Traefik : à régler et vérifier) |
 | `COOKIE_SECURE` | `0` | `1` derrière HTTPS terminé par le mandataire |
 | `SCRYPT_N` | `32768` | Coût du hachage des mots de passe (viser environ 100 ms sur le VPS) |
-| `CRAFTY_SECRET` | aucun | Chiffre les clés des fournisseurs d'IA et les secrets de double authentification (AES-256-GCM). Sans lui, ils sont gardés en clair dans la base. |
+| `CRAFTY_SECRET` | aucun | Chiffre les clés des fournisseurs d'IA, les secrets de double authentification et les identifiants des stockages externes (AES-256-GCM). Sans lui, ils sont gardés en clair dans la base. |
 | `APPS_FILE` | `./apps.json` | Registre des applications (essais : un registre qui en active d'autres) |
 | `CSP` | `auto` | `auto` (stricte, empreintes calculées), `off`, ou une politique fixe |
 | `PRECOMPRESSED_DIR` | `./precompressed` | Sortie de `scripts/precompress.mjs` (Brotli 11 + gzip), servie depuis le disque |
 | `STATIC_CACHE_MB` | `256` | Mémoire du cache de compression à la volée |
 | `BACKUP_EVERY_HOURS` | `0` | Instantané de la base dans `DATA_DIR/backups` (24 dans l'image Docker) ; `BACKUP_KEEP` : 14 |
-| `PUBLIC_ORIGIN`, `SSO_SHARED_SECRET`, `SSO_DASHY_URL` | aucun | Connexion unique avec Dashy (les trois sont nécessaires) ; `PUBLIC_ORIGIN` fixe aussi les adresses données à Kosmy Board |
+| `PUBLIC_ORIGIN`, `SSO_SHARED_SECRET`, `SSO_DASHY_URL` | aucun | Connexion unique avec Dashy (les trois sont nécessaires) ; `PUBLIC_ORIGIN` fixe aussi les adresses données à Kosmy Board et l'adresse de retour de Google Drive |
+| `EXTERNAL_DIRS` | aucun | Répertoires du serveur que l'administrateur peut relier comme stockage externe (séparateur `:` ; `;` sous Windows) |
 
 ## Se connecter avec Kosmy Board
 
@@ -123,7 +149,7 @@ Détail de chaque point : `docs/DEPLOIEMENT.md`.
    | `CRAFTY_SECRET` | `openssl rand -base64 48`, à générer une fois et à **garder avec les sauvegardes** |
    | `COOKIE_SECURE` | `1` |
    | `TRUST_PROXY` | `2` derrière Cloudflare + Traefik, `1` avec Traefik seul (à vérifier à l'étape 7) |
-   | `PUBLIC_ORIGIN` | `https://crafty.example.com`, nécessaire à Dashy et à Kosmy Board |
+   | `PUBLIC_ORIGIN` | `https://crafty.example.com`, nécessaire à Dashy, à Kosmy Board et à Google Drive |
    | `SCRYPT_N` | `32768` pour commencer, à mesurer à l'étape 8 |
 
 5. **Limites** : CPU 2, mémoire 1 Gio, c'est suffisant. La sonde de santé (`/api/health`) vient du `Dockerfile`.
@@ -142,7 +168,8 @@ Détail de chaque point : `docs/DEPLOIEMENT.md`.
    ```
 
 9. **Finir** : double authentification sur le compte administrateur, fail2ban (`deploy/fail2ban/`), copie des
-   instantanés de `/data/backups` hors du VPS avec un essai de restauration, puis Dashy ou Kosmy Board si souhaité.
+   instantanés de `/data/backups` hors du VPS avec un essai de restauration, puis Dashy, Kosmy Board ou les stockages
+   externes si souhaité (client OAuth Google, `EXTERNAL_DIRS` : `docs/DEPLOIEMENT.md` § 11).
 
 ## Recevoir un fichier d'une autre application
 
@@ -165,7 +192,8 @@ docker compose up -d --build
 ```
 
 Scripts : `node scripts/update-app.mjs [slug]`, `node scripts/accounts.mjs list`, `node scripts/backup.mjs [list | restore <nom>]`,
-`node scripts/scrypt-bench.mjs`, `node scripts/precompress.mjs`.
+`node scripts/scrypt-bench.mjs`, `node scripts/precompress.mjs`. Icônes des applications : `python scripts/decouper-icones.py`
+(Pillow et numpy) redécoupe `assets/app-icons-source.webp` en `public/img/apps/<slug>.png`.
 
 ## Tests
 
