@@ -72,7 +72,7 @@ test('relais : message système du serveur, outils, effort, clé ; consommation 
 test('erreurs du fournisseur et limite de débit', async () => {
   reply = () => new Response(JSON.stringify({ error: { message: 'invalid api key' } }), { status: 401 });
   const r = await user.post('/api/ai/chat', { messages: [{ role: 'user', content: 'x' }] });
-  assert.equal(r.status, 502);
+  assert.equal(r.status, 424, 'faute du fournisseur : 424 (un 502 serait remplacé par Cloudflare)');
   assert.match(r.data.error, /OpenRouter : invalid api key/);
   reply = null;
   await admin.req('PUT', '/api/admin/ai', { json: { maxPerHour: 3 } });

@@ -70,6 +70,8 @@ export function createAi({ db, log, secret = process.env.CRAFTY_SECRET || '', fe
   const readyList = (c) => AI_PROVIDERS.map((p) => ready(c, p.id)).filter(Boolean);
   const allowed = (c, user) => !!user && c.enabled && (user.role === 'admin' || c.everyone || c.users.includes(user.id));
 
+  // Faute du fournisseur : statut 424, jamais 502 ni 504 (derrière Cloudflare, une réponse 502/504 de l'origine est remplacée
+  // par sa propre page et le message n'arrive plus au navigateur).
   async function complete(p, body, timeoutMs = 120_000) {
     const headers = { 'Content-Type': 'application/json' };
     if (p.apiKey) headers.Authorization = `Bearer ${p.apiKey}`;
@@ -82,10 +84,10 @@ export function createAi({ db, log, secret = process.env.CRAFTY_SECRET || '', fe
     try { json = JSON.parse(text); } catch {}
     if (!r.ok) {
       const msg = json?.error?.message || json?.message || text.slice(0, 300) || `HTTP ${r.status}`;
-      throw Object.assign(new Error(`${p.label} : ${msg}`), { status: 502, upstream: r.status });
+      throw Object.assign(new Error(`${p.label} : ${msg}`), { status: 424, upstream: r.status });
     }
     const message = json?.choices?.[0]?.message;
-    if (!message) throw Object.assign(new Error(`${p.label} : réponse sans message.`), { status: 502 });
+    if (!message) throw Object.assign(new Error(`${p.label} : réponse sans message.`), { status: 424 });
     return { message, usage: json.usage || {}, finish: json.choices[0].finish_reason };
   }
 
@@ -161,7 +163,7 @@ export function createAi({ db, log, secret = process.env.CRAFTY_SECRET || '', fe
     try {
       const r = await complete(p, { messages: [{ role: 'user', content: 'Réponds seulement : OK' }] }, timeoutMs);
       return { ok: true, ms: Date.now() - t0, answer: String(r.message.content || '').slice(0, 200), model: p.model };
-    } catch (e) { throw err(502, e.name === 'TimeoutError' ? `${p.label} : pas de réponse (délai dépassé).` : e.message); }
+    } catch (e) { throw err(424, e.name === 'TimeoutError' ? `${p.label} : pas de réponse (délai dépassé).` : e.message); }
   }
   const usage = () => q.usage.all(new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10));
 
@@ -202,7 +204,7 @@ export function createAi({ db, log, secret = process.env.CRAFTY_SECRET || '', fe
         res.json({ message: r.message, finish: r.finish, provider: p.id, model: p.model });
       } catch (e) {
         log.audit(req, 'ai.error', p.id, { error: String(e.message).slice(0, 300) });
-        res.status(e.status || 502).json({ error: e.name === 'TimeoutError' ? `${p.label} : pas de réponse (délai dépassé).` : e.message });
+        res.status(e.status || 424).json({ error: e.name === 'TimeoutError' ? `${p.label} : pas de réponse (délai dépassé).` : e.message });
       }
     });
   }
