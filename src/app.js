@@ -23,7 +23,8 @@ import { kosmyAdminRoutes } from './kosmy-admin.js';
 import { createBoardUsers, kosmyUsersRoutes } from './kosmy-users.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/host.html': 'host.html', '/admin.html': 'admin.html' };
+// /import : reçoit un fichier envoyé par une autre application web (public/import.js), après connexion.
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/host.html': 'host.html', '/admin.html': 'admin.html', '/import': 'import.html' };
 
 // Connexions persistantes gardées plus longtemps que celles du proxy (Traefik : 90 s par défaut) : avec les 5 s de Node,
 // le serveur ferme parfois une connexion au moment où le client la réutilise (ECONNRESET, ou 502 derrière un proxy).

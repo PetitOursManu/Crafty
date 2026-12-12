@@ -24,7 +24,7 @@ export async function startServer(opts = {}) {
     absent: { name: 'Absent', version: '9.9.9' },
   }));
   mkdirSync(join(root, 'public'));
-  for (const p of ['index.html', 'host.html', 'admin.html', 'share.html']) writeFileSync(join(root, 'public', p), `<!-- ${p} -->`);
+  for (const p of ['index.html', 'host.html', 'admin.html', 'share.html', 'import.html']) writeFileSync(join(root, 'public', p), `<!-- ${p} -->`);
   // Références versionnées par le serveur (src/assets.js) : balises des pages et imports des modules.
   writeFileSync(join(root, 'public', 'login.html'), '<!-- login.html --><link rel="stylesheet" href="/ui.css"><script type="module" src="/login.js"></script>'
     + '<link rel="manifest" href="/manifest.webmanifest">');

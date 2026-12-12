@@ -265,4 +265,18 @@ export default {
   "Pas d'aperçu pour ce type de fichier : téléchargez-le.": 'No preview for this file type: download it.',
   'Télécharger': 'Download',
   'Chargement impossible.': 'Could not load.',
+  // Page /import
+  'Recevoir un fichier · Crafty': 'Receive a file · Crafty',
+  'Recevoir un fichier': 'Receive a file',
+  'En attente du fichier…': 'Waiting for the file…',
+  'Reçus': 'Received',
+  'Import impossible': 'Import failed',
+  'Cette page reçoit les fichiers envoyés par une autre application, comme Tossy : ouvrez-la depuis cette application.': 'This page receives files sent by another application, such as Tossy: open it from that application.',
+  'Aucun fichier reçu. Réessayez depuis l\'application qui l\'envoie.': 'No file received. Try again from the application that sends it.',
+  'fichier': 'file',
+  'Ouvrir dans {app}': 'Open in {app}',
+  'Enregistrer seulement': 'Save only',
+  'Envoyé depuis {site} · {size}': 'Sent from {site} · {size}',
+  'Ce fichier sera enregistré dans votre dossier « {folder} », puis ouvert.': 'This file will be saved in your “{folder}” folder, then opened.',
+  'Aucune de vos applications n\'ouvre ce type de fichier : il peut être enregistré dans votre dossier « {folder} ».': 'None of your applications opens this file type: it can be saved in your “{folder}” folder.',
 };

@@ -144,6 +144,17 @@ Détail de chaque point : `docs/DEPLOIEMENT.md`.
 9. **Finir** : double authentification sur le compte administrateur, fail2ban (`deploy/fail2ban/`), copie des
    instantanés de `/data/backups` hors du VPS avec un essai de restauration, puis Dashy ou Kosmy Board si souhaité.
 
+## Recevoir un fichier d'une autre application
+
+La page `/import` reçoit un fichier envoyé par une autre application web, par exemple Tossy (bouton « Crafty » sur un fichier
+reçu). Cette application ouvre `{adresse de Crafty}/import` dans une nouvelle fenêtre ; si personne n'est connecté, Crafty demande
+la connexion puis revient sur `/import`. La page envoie `{ type: 'crafty-import:ready', v: 1 }` à `window.opener`, reçoit
+`{ type: 'crafty-import:file', v: 1, name, file }` (`file` : un `Blob`) par `postMessage`, affiche le nom, la taille et le site
+qui l'envoie, et ne fait rien sans confirmation : « Ouvrir dans <application> » (celles qui ouvrent ou importent cette extension)
+ou « Enregistrer seulement ». Le fichier va dans le dossier « Reçus » (créé au premier envoi, quota du compte), puis s'ouvre dans
+l'application choisie ; la fenêtre d'origine reçoit `{ type: 'crafty-import:done' }`. Le fichier ne passe que par le navigateur :
+le serveur de l'application qui l'envoie n'est jamais contacté par Crafty, et la CSP de Crafty reste inchangée.
+
 ## Déploiement et exploitation
 
 Coolify, Docker, adresse IP réelle, sauvegarde et restauration, mise à jour d'une application, fail2ban, comptes de secours,
