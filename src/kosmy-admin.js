@@ -514,7 +514,7 @@ export function kosmyAdminRoutes(app, { kosmy, admin, ai, apps, db, sso }) {
       catch (e) {
         if (!e.expose) throw e;
         // Refus des fonctions d'administration : même message que dans Crafty, dans la langue demandée.
-        const code = e.status === 404 ? 'not_found' : e.status === 409 ? 'conflict' : e.status === 502 ? 'failed' : 'invalid';
+        const code = e.status === 404 ? 'not_found' : e.status === 409 ? 'conflict' : e.status === 424 ? 'failed' : 'invalid';
         throw new BoardError(e.status === 404 || e.status === 409 ? e.status : 422, code, translate(v.lang, e.message));
       }
       return send(200, { ok: true, ...result, section: await build(v, section) });

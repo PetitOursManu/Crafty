@@ -216,7 +216,7 @@ export function createKosmyBoard({ db, log, auth, cookieSecure = false, origin =
       if (!enabled()) return res.status(404).json({ error: 'Introuvable.' });
       if (!startLimit(`kb:${req.ip}`)) return res.status(429).json({ error: 'Trop de tentatives, réessayez dans une minute.' });
       try { res.json({ url: await begin(req, res, { mode: 'link', target: '/', userId: req.user.id }) }); }
-      catch (e) { console.error('Kosmy Board :', e.message); res.status(502).json({ error: 'Kosmy Board ne répond pas : réessayez plus tard.' }); }
+      catch (e) { console.error('Kosmy Board :', e.message); res.status(424).json({ error: 'Kosmy Board ne répond pas : réessayez plus tard.' }); }
     });
 
     // Défaire le lien : le mot de passe Crafty est demandé (un compte sans mot de passe ne peut pas se délier lui-même).

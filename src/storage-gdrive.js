@@ -37,7 +37,14 @@ export function gdriveConnector(cfg, secret, { request, ep = GOOGLE, client, cac
     const r = await request(url, { method, headers: { Authorization: `Bearer ${await accessToken()}`, ...headers }, body, ...(timeout ? { timeout } : {}) });
     if (r.status === 401 && retry && !(body && typeof body === 'object' && !Buffer.isBuffer(body))) { r.drain(); await accessToken(true); return call(method, url, { headers, body, timeout }, false); }
     if (r.status === 401) { r.drain(); throw netErr('EREAUTH', 'connexion Google à refaire'); }
-    if (r.status === 403) { const d = await r.json(); const why = d?.error?.errors?.[0]?.reason || ''; throw netErr(/quota|storage/i.test(why) ? 'EFULL' : /rate/i.test(why) ? 'EBUSY' : 'EAUTH', `refus 403 ${why}`); }
+    if (r.status === 403 || r.status === 429) {
+      // Raison donnée par Google : API non activée dans le projet (accessNotConfigured / SERVICE_DISABLED), quota, débit…
+      const d = await r.json(), e = d?.error || {};
+      const why = [e.errors?.[0]?.reason, ...(e.details || []).map((x) => x?.reason)].filter(Boolean).join(' ');
+      const code = /accessNotConfigured|SERVICE_DISABLED/i.test(why) ? 'EDISABLED' : /storageQuota|quotaExceeded/i.test(why) ? 'EFULL'
+        : r.status === 429 || /rate/i.test(why) ? 'EBUSY' : 'EAUTH';
+      throw netErr(code, `Drive ${r.status} ${why} ${String(e.message || '').slice(0, 200)}`.trim());
+    }
     return r;
   }
   const json = async (method, url, data) => {

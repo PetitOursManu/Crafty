@@ -97,7 +97,7 @@ test('adresses privées refusées, analyse PROPFIND', () => {
 test('WebDAV : relier, parcourir, importer, enregistrer, déplacer, copier, supprimer', async () => {
   const { dav, s, admin, close } = await setup();
   try {
-    assert.equal((await admin.post('/api/storages', { kind: 'webdav', url: `${dav.base}/dav/`, user: 'alice', password: 'faux' })).status, 502, 'mot de passe faux');
+    assert.equal((await admin.post('/api/storages', { kind: 'webdav', url: `${dav.base}/dav/`, user: 'alice', password: 'faux' })).status, 424, 'mot de passe faux');
     const c = await admin.post('/api/storages', { kind: 'webdav', name: 'NAS', url: `${dav.base}/dav/`, user: 'alice', password: 'secret' });
     assert.equal(c.status, 201, JSON.stringify(c.data));
     const root = c.data.rootId;
@@ -229,4 +229,122 @@ test('répertoire du serveur : seulement EXTERNAL_DIRS, seulement l\'administrat
     const bob = await addUser(s, admin);
     assert.equal((await bob.post('/api/storages', { kind: 'local', root: dir })).status, 404);
   } finally { close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+// Faux Google (OAuth + API Drive v3) : assez pour le connecteur (src/storage-gdrive.js).
+function fakeGoogle() {
+  const files = new Map([['ROOTID', { id: 'ROOTID', name: 'Mon Drive', mimeType: 'application/vnd.google-apps.folder', parents: [] }]]);
+  const tokens = new Set(), sessions = new Map();
+  const st = { disabled: false, seq: 0, files, lastToken: null };
+  const meta = (f) => ({ id: f.id, name: f.name, mimeType: f.mimeType, parents: f.parents, trashed: !!f.trashed, version: String(f.version || 1),
+    modifiedTime: new Date(1797000000000 + (f.version || 1) * 1000).toISOString(), ...(f.data ? { size: String(f.data.length), md5Checksum: `md5-${f.version || 1}` } : {}) });
+  const srv = http.createServer(async (req, res) => {
+    const chunks = []; for await (const c of req) chunks.push(c);
+    const body = Buffer.concat(chunks), url = new URL(req.url, 'http://x'), base = `http://${req.headers.host}`;
+    const send = (code, obj, headers = {}) => { res.writeHead(code, { 'Content-Type': 'application/json', ...headers }); res.end(obj === undefined ? '' : JSON.stringify(obj)); };
+    if (url.pathname === '/token') {
+      const p = new URLSearchParams(body.toString()); st.lastToken = Object.fromEntries(p);
+      if (p.get('client_id') !== 'cid.apps.googleusercontent.com' || p.get('client_secret') !== 'cs') return send(401, { error: 'invalid_client' });
+      if (p.get('grant_type') === 'authorization_code' && p.get('code') === 'bon-code' && p.get('code_verifier')) { const at = `at${++st.seq}`; tokens.add(at); return send(200, { access_token: at, refresh_token: 'rt1', expires_in: 3600 }); }
+      if (p.get('grant_type') === 'refresh_token' && p.get('refresh_token') === 'rt1') { const at = `at${++st.seq}`; tokens.add(at); return send(200, { access_token: at, expires_in: 3600 }); }
+      return send(400, { error: 'invalid_grant' });
+    }
+    if (url.pathname.startsWith('/session/')) { // envoi « resumable » : les octets
+      const s = sessions.get(url.pathname.slice(9)); sessions.delete(url.pathname.slice(9));
+      if (!s) return send(404, {});
+      const f = s.id ? files.get(s.id) : { id: `F${++st.seq}`, ...s.meta, parents: s.meta.parents.map((p) => (p === 'root' ? 'ROOTID' : p)), mimeType: 'application/pdf', version: 0 };
+      f.data = body; f.version = (f.version || 0) + 1; files.set(f.id, f);
+      return send(200, meta(f));
+    }
+    if (!tokens.has(String(req.headers.authorization).replace('Bearer ', ''))) return send(401, { error: { code: 401 } });
+    if (st.disabled) return send(403, { error: { code: 403, message: 'Google Drive API has not been used in project 1 before or it is disabled.', errors: [{ reason: 'accessNotConfigured' }], details: [{ reason: 'SERVICE_DISABLED' }] } });
+    const json = () => JSON.parse(body.toString() || '{}');
+    const m = /^\/(upload\/)?drive\/v3\/(about|files)(?:\/([\w-]+))?$/.exec(url.pathname);
+    if (!m) return send(404, {});
+    const [, upload, what, rawId] = m, id = rawId === 'root' ? 'ROOTID' : rawId;
+    if (what === 'about') return send(200, { user: { emailAddress: 'drive@example.org' }, storageQuota: { usage: '10', limit: '100' } });
+    if (upload) { const k = `s${++st.seq}`; sessions.set(k, id ? { id } : { meta: json() }); return send(200, undefined, { Location: `${base}/session/${k}` }); }
+    if (!id && req.method === 'GET') {
+      const q = url.searchParams.get('q'), parent = /'([\w-]+)' in parents/.exec(q)[1], name = /name = '((?:\\.|[^'])*)'/.exec(q)?.[1]?.replace(/\\(.)/g, '$1');
+      const pid = parent === 'root' ? 'ROOTID' : parent;
+      return send(200, { files: [...files.values()].filter((f) => f.parents.includes(pid) && !f.trashed && (name == null || f.name === name)).map(meta) });
+    }
+    if (!id && req.method === 'POST') { const b = json(), f = { id: `D${++st.seq}`, name: b.name, mimeType: b.mimeType, parents: b.parents.map((p) => (p === 'root' ? 'ROOTID' : p)) }; files.set(f.id, f); return send(200, meta(f)); }
+    const f = files.get(id);
+    if (!f) return send(404, { error: { code: 404 } });
+    if (req.method === 'GET') { if (url.searchParams.get('alt') === 'media') { res.writeHead(200, { 'Content-Length': f.data.length }); return res.end(f.data); } return send(200, meta(f)); }
+    if (req.method === 'PATCH') {
+      const b = json();
+      if (b.name) f.name = b.name;
+      if (b.trashed) f.trashed = true;
+      if (url.searchParams.get('addParents')) f.parents = [url.searchParams.get('addParents')];
+      f.version = (f.version || 1) + 1;
+      return send(200, meta(f));
+    }
+    send(405, {});
+  });
+  return new Promise((r) => srv.listen(0, '127.0.0.1', () => { const base = `http://127.0.0.1:${srv.address().port}`;
+    r({ st, base, ep: { auth: `${base}/auth`, token: `${base}/token`, api: `${base}/drive/v3`, upload: `${base}/upload/drive/v3` }, close: () => srv.close() }); }));
+}
+
+test('Google Drive : connexion OAuth (PKCE), parcourir, importer, enregistrer, déplacer, supprimer ; API non activée signalée', async () => {
+  const g = await fakeGoogle();
+  const { s, admin, close } = await setup({ google: g.ep });
+  try {
+    assert.equal((await admin.post('/api/storages/google/start', {})).status, 400, 'client OAuth pas encore réglé');
+    assert.equal((await admin.req('PUT', '/api/admin/storages/google', { json: { clientId: 'cid.apps.googleusercontent.com', clientSecret: 'cs' } })).status, 200);
+    const start = await admin.post('/api/storages/google/start', { name: 'Drive' });
+    const u = new URL(start.data.url);
+    assert.equal(u.searchParams.get('code_challenge_method'), 'S256');
+    assert.equal(u.searchParams.get('access_type'), 'offline');
+    assert.equal(u.searchParams.get('scope'), 'https://www.googleapis.com/auth/drive');
+    assert.match(u.searchParams.get('redirect_uri'), /\/api\/storages\/google\/callback$/);
+    const bad = await admin.get(`/api/storages/google/callback?state=autre&code=bon-code`);
+    assert.equal(bad.headers.get('location'), '/?storage=state');
+    const back = await admin.get(`/api/storages/google/callback?state=${u.searchParams.get('state')}&code=bon-code`);
+    assert.equal(back.headers.get('location'), '/?storage=connected');
+    assert.equal(g.st.lastToken.redirect_uri, u.searchParams.get('redirect_uri'));
+    const replay = await admin.get(`/api/storages/google/callback?state=${u.searchParams.get('state')}&code=bon-code`);
+    assert.equal(replay.headers.get('location'), '/?storage=state', 'state à usage unique');
+    const st = (await admin.get('/api/storages')).data.storages[0];
+    assert.deepEqual([st.kind, st.name, st.detail], ['gdrive', 'Drive', 'drive@example.org']);
+
+    // Contenu existant : un PDF et un document Google (pas d'octets : masqué).
+    g.st.files.set('P1', { id: 'P1', name: 'a.pdf', mimeType: 'application/pdf', parents: ['ROOTID'], data: PDF('drive'), version: 1 });
+    g.st.files.set('G1', { id: 'G1', name: 'Notes', mimeType: 'application/vnd.google-apps.document', parents: ['ROOTID'] });
+    const l = await admin.get(`/api/fs?folder=${st.rootId}`);
+    assert.equal(l.status, 200, JSON.stringify(l.data));
+    assert.deepEqual(l.data.files.map((f) => f.name), ['a.pdf']);
+    assert.equal(l.data.storage.hidden, 1);
+    const a = l.data.files[0];
+    assert.equal(a.folderId, st.rootId, 'parent = racine du stockage');
+    assert.equal((await admin.get(`/api/files/${a.id}/content`)).buf.toString(), '%PDF-1.7 drive');
+    const saved = await admin.req('PUT', `/api/files/${a.id}/content`, { body: PDF('v2'), headers: { 'x-base-version': a.versionId } });
+    assert.equal(saved.status, 200, JSON.stringify(saved.data));
+    assert.equal(g.st.files.get('P1').data.toString(), '%PDF-1.7 v2');
+    assert.equal((await admin.req('PUT', `/api/files/${a.id}/content`, { body: PDF('v3'), headers: { 'x-base-version': a.versionId } })).status, 409, 'version périmée');
+
+    const up = await admin.upload('b.pdf', PDF('b'), st.rootId);
+    assert.equal(up.status, 201, JSON.stringify(up.data));
+    assert.equal((await admin.upload('b.pdf', PDF('b2'), st.rootId)).data.name, 'b (2).pdf');
+    const dir = await admin.post('/api/folders', { parentId: st.rootId, name: 'Projets' });
+    assert.equal(dir.status, 201, JSON.stringify(dir.data));
+    const moved = await admin.patch(`/api/files/${up.data.id}`, { folderId: dir.data.id });
+    assert.equal(moved.status, 200, JSON.stringify(moved.data));
+    const inDir = await admin.get(`/api/fs?folder=${dir.data.id}`);
+    assert.deepEqual(inDir.data.files.map((f) => f.name), ['b.pdf']);
+    assert.deepEqual(inDir.data.path.map((p) => p.name), ['Drive', 'Projets']);
+    assert.equal((await admin.del(`/api/files/${up.data.id}`)).status, 204);
+    assert.equal([...g.st.files.values()].find((f) => f.name === 'b.pdf').trashed, true, 'corbeille de Drive');
+    assert.deepEqual((await admin.post(`/api/storages/${st.id}/test`)).data.quota, { used: 10, total: 100 });
+
+    // API Drive non activée dans le projet Google Cloud : message clair, statut 424 (jamais 502, masqué par Cloudflare).
+    g.st.disabled = true;
+    const off = await admin.get(`/api/fs?folder=${st.rootId}`);
+    assert.equal(off.status, 424);
+    assert.match(off.data.error, /API Google Drive n'est pas activée/);
+    assert.match(off.data.detail, /^EDISABLED: Drive 403 accessNotConfigured/);
+    const offEn = await admin.get(`/api/fs?folder=${st.rootId}`, { headers: { 'accept-language': 'en-US' } });
+    assert.match(offEn.data.error, /Google Drive API is not enabled/);
+  } finally { close(); g.close(); }
 });

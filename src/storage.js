@@ -30,7 +30,11 @@ const err = (status, error, extra) => Object.assign(new Error(error), { status, 
 const GOOGLE_CALLBACK = '/api/storages/google/callback';
 const MAX_PER_USER = 20;
 
-// Erreur d'un connecteur ou du réseau → refus lisible (traduit à la sortie par src/i18n.js).
+// Erreur d'un connecteur ou du réseau → refus lisible (traduit à la sortie par src/i18n.js). Statut 424 (dépendance en
+// échec) pour une faute du stockage, jamais 502 ni 504 : derrière Cloudflare, une réponse 502 ou 504 de l'origine est
+// remplacée par sa propre page, et le message de Crafty n'arrivait plus au navigateur (« Erreur 502 », vu le 12/12/2026).
+// detail : réponse du stockage (code et message, sans secret), pour comprendre un refus ; aussi écrite dans le journal du serveur.
+const detail = (e) => ({ detail: `${e.code}: ${String(e.message || '').replace(/[\u0000-\u001f]/g, ' ').slice(0, 300)}` });
 const UNREACHABLE = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'EHOSTUNREACH', 'ENETUNREACH', 'EPIPE', 'ERR_TLS_CERT_ALTNAME_INVALID',
   'CERT_HAS_EXPIRED', 'DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'ERR_SSL_WRONG_VERSION_NUMBER']);
 export function storageError(e) {
@@ -38,16 +42,17 @@ export function storageError(e) {
   switch (e?.code) {
     case 'ENOENT': case 'ENOTDIR': return err(404, 'Introuvable sur le stockage externe.');
     case 'EEXIST': return err(409, 'Un élément porte déjà ce nom ici.');
-    case 'EAUTH': case 'EACCES': case 'EPERM': return err(502, 'Le stockage externe a refusé l\'accès (identifiants ou droits).');
-    case 'EREAUTH': return err(502, 'L\'accès à Google Drive a expiré ou a été retiré : reconnectez ce stockage.');
+    case 'EAUTH': case 'EACCES': case 'EPERM': return err(424, 'Le stockage externe a refusé l\'accès (identifiants ou droits).', detail(e));
+    case 'EDISABLED': return err(424, 'L\'API Google Drive n\'est pas activée dans le projet Google Cloud : APIs & Services › Library › Google Drive API › Enable.', detail(e));
+    case 'EREAUTH': return err(424, 'L\'accès à Google Drive a expiré ou a été retiré : reconnectez ce stockage.');
     case 'EFULL': case 'ENOSPC': return err(507, 'Le stockage externe est plein ou refuse ce fichier.');
     case 'EPRIVATE': return err(400, 'Adresse refusée : elle désigne un réseau privé ou local.');
     case 'EURL': return err(400, 'Adresse du stockage invalide.');
-    case 'EREDIRECT': return err(502, 'Le stockage externe redirige vers une autre adresse : donnez son adresse exacte.');
-    case 'ETIMEDOUT': return err(504, 'Le stockage externe ne répond pas.');
-    case 'EBUSY': return err(503, 'Le stockage externe limite les requêtes : réessayez dans un instant.');
-    case 'ETOOBIG': case 'EPROTO': return err(502, 'Réponse inattendue du stockage externe.');
-    default: return UNREACHABLE.has(e?.code) ? err(502, 'Stockage externe injoignable.') : null;
+    case 'EREDIRECT': return err(424, 'Le stockage externe redirige vers une autre adresse : donnez son adresse exacte.');
+    case 'ETIMEDOUT': return err(424, 'Le stockage externe ne répond pas.');
+    case 'EBUSY': return err(429, 'Le stockage externe limite les requêtes : réessayez dans un instant.');
+    case 'ETOOBIG': case 'EPROTO': return err(424, 'Réponse inattendue du stockage externe.', detail(e));
+    default: return UNREACHABLE.has(e?.code) ? err(424, 'Stockage externe injoignable.', detail(e)) : null;
   }
 }
 
@@ -93,7 +98,7 @@ export function createStorage({ db, log, files, settings, secret = process.env.C
     try { cfg = JSON.parse(row.config); sec = JSON.parse(sealer.open(row.secret) || '{}'); } catch {}
     let conn;
     if (row.kind === 'local') {
-      if (!dirs.includes(resolve(String(cfg.root || '')))) throw err(502, 'Ce répertoire du serveur n\'est plus autorisé (EXTERNAL_DIRS).');
+      if (!dirs.includes(resolve(String(cfg.root || '')))) throw err(424, 'Ce répertoire du serveur n\'est plus autorisé (EXTERNAL_DIRS).');
       conn = localConnector(cfg);
     } else if (row.kind === 'gdrive') conn = gdriveConnector(cfg, sec, { request: googleRequest, ep: google, client: googleClient, cache: {} });
     else conn = webdavConnector(cfg, sec, { request: (url, o = {}) => request(url, { ...o, allowPrivate: priv }) });
@@ -116,6 +121,7 @@ export function createStorage({ db, log, files, settings, secret = process.env.C
       if (row.last_error) { q.setError.run(null, row.id); row.last_error = null; }
       return r;
     } catch (e) {
+      if (!e?.expose && e?.code !== 'ENOENT') console.warn(`stockage ${row.kind} ${row.id} : ${e?.code} ${String(e?.message).slice(0, 300)}`);
       if (e?.code === 'EAUTH' || e?.code === 'EREAUTH') q.setError.run(e.code === 'EREAUTH' ? 'reauth' : 'auth', row.id);
       throw storageError(e) || e;
     }
@@ -220,9 +226,9 @@ export function createStorage({ db, log, files, settings, secret = process.env.C
       d = r.status === 200 ? await r.json() : (r.drain(), null);
     } catch (e) { throw storageError(e) || e; }
     let login, poll;
-    try { login = new URL(d.login); poll = new URL(d.poll.endpoint); } catch { throw err(502, 'Cette adresse ne répond pas comme un Nextcloud.'); }
+    try { login = new URL(d.login); poll = new URL(d.poll.endpoint); } catch { throw err(424, 'Cette adresse ne répond pas comme un Nextcloud.'); }
     if (typeof d.poll.token !== 'string' || login.hostname !== host || poll.hostname !== host || !/^https?:$/.test(login.protocol))
-      throw err(502, 'Cette adresse ne répond pas comme un Nextcloud.');
+      throw err(424, 'Cette adresse ne répond pas comme un Nextcloud.');
     sweep(flows);
     const id = randomBytes(18).toString('base64url');
     flows.set(id, { userId: user.id, server, pollUrl: `${new URL(server).origin}${poll.pathname}`, token: d.poll.token, exp: Date.now() + 20 * 60_000 });
@@ -238,7 +244,7 @@ export function createStorage({ db, log, files, settings, secret = process.env.C
       if (r.status === 404) { r.drain(); return null; } // pas encore approuvée
       d = r.status === 200 ? await r.json() : (r.drain(), null);
     } catch (e) { throw storageError(e) || e; }
-    if (typeof d?.loginName !== 'string' || typeof d?.appPassword !== 'string') throw err(502, 'Cette adresse ne répond pas comme un Nextcloud.');
+    if (typeof d?.loginName !== 'string' || typeof d?.appPassword !== 'string') throw err(424, 'Cette adresse ne répond pas comme un Nextcloud.');
     flows.delete(String(id));
     return nextcloudStorage(user, { server: f.server, login: d.loginName, password: d.appPassword, name });
   }
