@@ -72,7 +72,7 @@ function setStatus() {
   s.className = `status ${cls}`;
   $('statusText').textContent = text;
   s.title = text;
-  // Barre réduite : la poignée garde l'état du document (pastille, texte au survol).
+  // Barre réduite : la poignée (logo Crafty) garde l'état du document au survol ; rouge si un enregistrement a échoué.
   const handle = $('barShow'), label = t('Afficher la barre de Crafty');
   handle.className = `bar-handle ${cls}`;
   handle.title = `${label} · ${text}`;
@@ -92,7 +92,6 @@ function setBar(collapsed, { remember = true, focus = false } = {}) {
 }
 function initBar() {
   $('barHide').append(icon('chevronUp'));
-  $('barShow').append(icon('chevronDown'));
   $('barHide').onclick = () => setBar(true, { focus: true });
   $('barShow').onclick = () => setBar(false, { focus: true });
   let collapsed = false;
