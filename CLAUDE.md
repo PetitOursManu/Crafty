@@ -286,6 +286,13 @@ aucune. MailCraft 0.13.0, PhotoCraft 0.23.1, FilmCraft 0.20.1 et LightCraft 0.21
 - Interception prête aussi quand l'API expose `command()` (LightCraft) ; sa bibliothèque OPFS (`library/`, `originals/`) suit le
   compte (`data`), `thumbs/` est seulement effacé. Limite : instantané entier, 512 Mio au plus, renvoyé à chaque changement.
 Une nouvelle version d'une application vérifiée doit repasser `npm run test:e2e` avant d'être épinglée.
+Mises à jour du 21/12/2026 (`FINDINGS.md`, tag passé à `update-app.mjs` : sans lui, `fetch-app` peut prendre une nightly) :
+GridCraft 0.20.0, DeckCraft 0.20.0, CadCraft 0.22.1, FigCraft 0.21.0, PhotoCraft 0.24.6, LightCraft 0.23.0, DesignCraft 0.23.0,
+SoundCraft 0.21.0, Craft Anything 0.7.0, SolidCraft 0.68.0, VectorCraft 0.26.0, EffectCraft 0.27.0, FilmCraft 0.21.1,
+MaterialCraft 0.5.0 (réouverture par fichier déposé : ses touches simulées ne marchent plus) et MailCraft 0.17.1. Restées à
+l'ancienne version : PdfCraft 0.21.1 (la 0.23.2 ne répond à `window.pdfcraft` qu'au rafraîchissement suivant), WordCraft 0.18.1
+(la 0.21.0 ne prend plus le clavier dans l'iframe), TextureCraft 0.6.1 (la 0.7.4 démarre sans projet, et un nouveau projet exige
+un maillage) ; MailCraft 0.18.0 n'a qu'un `.tar.gz` web, que `fetch-app` ne lit pas.
 **Mode interception (décision du 14/11/2026)** pour les applications sans pont (`mode: "intercept"` dans `apps.json`) : pas de
 `?host=parent` ; prête quand `window.wasmBindings` (ou son API) existe ; Ouvrir = sélecteur Crafty remis à son champ fichier ;
 Enregistrer = téléchargement `<a download>` ou `showSaveFilePicker` capté (`public/intercept.js`) ; réouverture depuis Crafty par

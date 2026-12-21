@@ -487,7 +487,7 @@ for (const slug of ['gridcraft', 'cadcraft']) {
 
 // Mode interception (applications sans pont) : Enregistrer = téléchargement ou showSaveFilePicker capté, ou Ctrl+S tenu par
 // Crafty par l'API de l'application ; Ouvrir = sélecteur Crafty ; réouverture = dépôt, Ctrl+O simulé ou commande de l'API.
-// prepare : crée le document de départ ; confirm(first) : la boîte propre de l'application ; keepName : l'application nomme
+// prepare : crée le document de départ ; onReady : après chaque chargement (fermer une boîte d'accueil) ; confirm(first) : la boîte propre de l'application ; keepName : l'application nomme
 // ses enregistrements d'après son projet (TextureCraft), le fichier garde donc ce nom ; ctrlO : vrai Ctrl+O testé.
 const api = (slug, fn, arg) => async (p) => p.frame({ url: /\/apps\// }).evaluate(fn, arg);
 const INTERCEPT_APPS = {
@@ -500,9 +500,10 @@ const INTERCEPT_APPS = {
   texturecraft: { name: 'Material_Ball.tcraft', keepName: true, focus: [330, 750],
     prepare: async (p) => { await p.mouse.click(581, 516); await p.waitForTimeout(1500); } }, // « Continuer avec le projet d'exemple »
   materialcraft: { name: 'Untitled package.mcraft', focus: [500, 500],
-    prepare: async (p) => { await p.mouse.click(872, 255); await p.waitForTimeout(800); }, // ferme « Home »
-    // Sa boîte « Save package » au premier enregistrement : format .mcraft, puis Download.
-    confirm: async (p, first) => { if (!first) return; await p.waitForTimeout(1500); await p.mouse.click(32, 193); await p.waitForTimeout(500); await p.mouse.click(58, 222); } },
+    // Sa boîte « Home » revient à chaque chargement (0.5.0), même après un fichier déposé : on la ferme.
+    onReady: async (p) => { await p.mouse.click(1188, 162); await p.waitForTimeout(800); },
+    // Sa boîte « Save package » au premier enregistrement (centrée depuis 0.5.0) : format .mcraft, puis Download.
+    confirm: async (p, first) => { if (!first) return; await p.waitForTimeout(1500); await p.mouse.click(482, 507); await p.waitForTimeout(500); await p.mouse.click(882, 543); } },
   effectcraft: { name: 'document.ecproj', settle: 15_000, focus: [500, 700], ctrlO: false },
   // PhotoCraft : « New file » de son accueil puis Entrée (document 1920 × 1080) ; enregistre en PSD.
   photocraft: { name: 'Untitled-1.psd', focus: [700, 450],
@@ -513,7 +514,7 @@ for (const [slug, c] of Object.entries(INTERCEPT_APPS)) {
     const b = await pw.browserFor(base, { headless: !process.env.HEADED });
     const p = b.page;
     // Premier chargement : le serveur compresse le wasm à la volée (plusieurs secondes de CPU) ; DesignCraft démarre en 12 à 14 s.
-    const ready = async () => { await b.waitFor(() => window.hostState?.ready, 150_000); await p.waitForTimeout(c.settle ?? 8000); };
+    const ready = async () => { await b.waitFor(() => window.hostState?.ready, 150_000); await p.waitForTimeout(c.settle ?? 8000); await c.onReady?.(p); };
     const [fx, fy] = Array.isArray(c.focus) ? c.focus : [500, 400];
     const focus = async () => (c.focus === 'canvas'
       ? p.frame({ url: /\/apps\// }).evaluate(() => { const cv = document.querySelector('canvas'); cv.tabIndex = 0; cv.focus(); })
@@ -952,8 +953,10 @@ test('filmcraft : médias importés depuis Crafty, projet enregistré, réouvert
     await b.host({ app: 'filmcraft', folder: folder.id });
     await b.waitFor(() => window.hostState.control === true, 60_000);
     await p.waitForTimeout(1500);
-    // Import de FilmCraft (showOpenFilePicker) → sélecteur Crafty, les deux médias.
-    b.inApp('filmcraft', (a) => a.execute('file.import').catch(() => {}));
+    // Import de FilmCraft (Ctrl+I → showOpenFilePicker) → sélecteur Crafty, les deux médias. Depuis 0.21.1, la commande
+    // file.import exige ses `paths` : elle n'ouvre plus la boîte, le raccourci si.
+    await b.clickApp(750, 330);
+    await p.keyboard.press('Control+i');
     await p.waitForSelector('dialog[open].picker-dlg', { timeout: 15_000 });
     await p.click('dialog[open] .pk-row:has-text("Plan-e2e")');
     await p.click('dialog[open] .pk-row:has-text("Son-e2e")', { modifiers: ['Control'] });
@@ -1081,7 +1084,8 @@ test('mailcraft (interception) : démarrage, import d\'un e-mail depuis Crafty, 
     for (let i = 0; i < 60 && !(await has()); i++) await p.waitForTimeout(1000);
     assert.ok(await has(), 'e-mail importé et gardé dans la boîte du navigateur');
     // Fichier → Ouvrir et exporter → Exporter les contacts : capté et rangé dans Crafty, pas de téléchargement.
-    for (const [x, y] of [[85, 103], [101, 170], [408, 691]]) { await p.mouse.click(x, y); await p.waitForTimeout(1200); }
+    // 0.17.1 : plus d'entrées dans « Ouvrir et exporter », « Exporter les contacts » descend.
+    for (const [x, y] of [[85, 103], [101, 170], [408, 817]]) { await p.mouse.click(x, y); await p.waitForTimeout(1200); }
     await b.waitFor(() => window.hostState.saves.some((s) => s.name === 'contacts.vcf' && s.status === 'ok'), 30_000);
     assert.ok(!b.consoleMsgs.some((m) => m.startsWith('[download]')), 'aucun téléchargement du navigateur');
     assert.deepEqual(b.consoleMsgs.filter((m) => /panicked|RuntimeError|Content Security/.test(m)), []);

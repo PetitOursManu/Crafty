@@ -451,6 +451,40 @@ Toutes vérifiées dans Chrome (page hôte réelle, CSP stricte, tests e2e dédi
   changement ; les originaux importés depuis Crafty y sont comptés une seconde fois dans le quota.
 - `<link rel="icon" href="data:,">` de son `index.html` : refusé par la CSP (`img-src 'self'`), sans effet.
 
+## Mises à jour du 21/12/2026
+
+Chaque nouvelle version stable a été téléchargée par `update-app.mjs <slug> <tag>`, avec le SHA-256 vérifié deux fois
+(digest de l'API GitHub et `SHA256SUMS.txt`), puis soumise aux tests e2e de son application. On passe le tag explicitement :
+`fetch-app.mjs` prend sinon la première release qui a un zip web, nightly comprise.
+
+**Épinglées (tests e2e passés)** : GridCraft 0.20.0, DeckCraft 0.20.0, CadCraft 0.22.1, FigCraft 0.21.0, PhotoCraft 0.24.6,
+LightCraft 0.23.0, DesignCraft 0.23.0, SoundCraft 0.21.0, Craft Anything 0.7.0, SolidCraft 0.68.0, VectorCraft 0.26.0
+(toujours en interception), EffectCraft 0.27.0 (au second essai : le premier a échoué sur le même test, sans écart observé
+ensuite avec 0.24.1), et trois versions qui demandaient d'adapter le test ou le registre :
+- **FilmCraft 0.21.1** : l'API valide désormais les paramètres, si bien que `file.import` sans `paths` est refusé au lieu d'ouvrir la
+  boîte d'import. Le test passe par Ctrl+I, ce que fait l'utilisateur.
+- **MaterialCraft 0.5.0** : sa boîte « Home » s'ouvre à chaque chargement, même après un fichier déposé, et les touches
+  **simulées** (Ctrl+O, Échap) n'ont plus d'effet. Les vraies touches marchent (Ctrl+S ouvre « Save package », maintenant centrée).
+  La réouverture passe donc par le fichier déposé (`control.open: "drop"`, vérifié : « Opened … .mcraft ») au lieu de `"keys"`.
+  Le test ferme « Home » à chaque chargement (`onReady`).
+- **MailCraft 0.17.1** : le volet « Ouvrir et exporter » a de nouvelles entrées, et « Exporter les contacts » est passé à y = 817.
+  La 0.18.0 publie sa version web en `.tar.gz` (`mailcraft-web-0.18.0.tar.gz`), que `fetch-app.mjs` ne lit pas : restée en 0.17.1.
+
+**Non épinglées (restées à l'ancienne version)** :
+- **PdfCraft 0.23.2** : `window.pdfcraft` ne répond qu'au rafraîchissement suivant de l'application. Sans geste de l'utilisateur,
+  `commands()`, `docInspect()` et `execute()` dépassent 30 s (« did not answer … within 30 s »), avec ou sans fenêtre, onglet
+  visible. Avec la souris qui bouge, la réponse arrive en moins de 250 ms. Un `pointermove`, `mousemove`, `wheel`, `resize`, `focus`
+  ou `visibilitychange` simulé ne réveille rien ; seul un redimensionnement réel de l'iframe le fait. La sauvegarde automatique
+  et le thème du compte, qui passent par cette API, attendraient donc un mouvement de souris. WordCraft 0.21.0 répond normalement :
+  ce défaut est propre à PdfCraft.
+- **WordCraft 0.21.0** : les commandes de l'API marchent (`file.save` envoie bien `save` et la version est stockée). Mais dans
+  l'iframe, l'éditeur ne prend plus le clavier : après un vrai clic sur la page, `uiInspect().focused` reste `false`, la frappe
+  et Ctrl+S sont sans effet, et son champ de saisie caché reste en (0, 0) au lieu de suivre le curseur. En 0.18.1, sur le même
+  banc (Playwright, avec et sans fenêtre), le clic donne le focus à ce champ. Cause non trouvée, à revérifier à la main dans un
+  vrai navigateur.
+- **TextureCraft 0.7.4** : plus de boîte d'accueil ni de projet d'exemple chargé. « Open Sample Project » ouvre une boîte de
+  choix de fichier, et « New Project » exige un maillage 3D. Le test n'a plus de document de départ sans maillage d'essai.
+
 ## Non vérifié
 
 - Firefox et Safari.
