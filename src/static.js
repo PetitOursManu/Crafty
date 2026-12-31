@@ -31,7 +31,7 @@ export function inlineHashes(html) {
   return { scripts: grab(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/gi), styles: grab(/<style[^>]*>([\s\S]*?)<\/style>/gi) };
 }
 
-export const notFound = (res) => res.status(404).type('text/plain').send('404\n');
+export const notFound = (res) => res.status(404).set('Cache-Control', 'no-store').type('text/plain').send('404\n');
 
 // Chemin brut (non décodé) → fichier sous base, ou null. Décodé une seule fois ; refuse les fichiers cachés
 // (.htaccess), la remontée, l'antislash et l'octet nul.

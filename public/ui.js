@@ -98,9 +98,9 @@ export function icon(name, cls = '') {
   return svg;
 }
 
-// « Complice » : image du bouton Assistant seulement (public/img/complice-*.png, une taille par densité d'écran).
-export const compliceIcon = () => h('img', { class: 'complice', src: '/img/complice-24.png',
-  srcset: '/img/complice-24.png 1x, /img/complice-48.png 2x, /img/complice-96.png 4x', alt: '', width: 24, height: 24, draggable: 'false', 'aria-hidden': 'true' });
+// « Complice » : image du bouton Assistant seulement (public/img/complice-1-*.png, une taille par densité d'écran).
+export const compliceIcon = () => h('img', { class: 'complice', src: '/img/complice-1-24.png',
+  srcset: '/img/complice-1-24.png 1x, /img/complice-1-48.png 2x, /img/complice-1-96.png 4x', alt: '', width: 24, height: 24, draggable: 'false', 'aria-hidden': 'true' });
 
 // Couleurs par application : halos des cartes, types de fichiers, tuile à lettre d'une application sans icône.
 // Couleurs des applications : fond de leur icône officielle (getartcraft.com/images/apps/<slug>/icon.webp, mesuré le
