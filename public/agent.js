@@ -4,7 +4,7 @@
 // commandes de l'application) → résultats renvoyés → … jusqu'à une réponse sans outil ou la limite d'étapes.
 // Les outils avec confirm() (suppressions) attendent un clic de l'utilisateur dans le panneau.
 // Rien n'est stocké : la conversation vit le temps de la page (choix du 15/11/2026).
-import { api, h, icon, toast } from '/ui.js';
+import { api, compliceIcon, h, icon, toast } from '/ui.js';
 import { t } from '/i18n.js';
 
 const MAX_RESULT = 24_000; // caractères d'un résultat d'outil renvoyé au modèle
@@ -14,7 +14,7 @@ export async function mountAgent({ button, context, tools, onBusy }) {
   try { info = await api('/api/ai'); } catch { return null; }
   if (!info?.available) return null;
   button.hidden = false;
-  button.replaceChildren(icon('complice'), h('span', { class: 'agent-btn-label' }, t('Assistant')));
+  button.replaceChildren(compliceIcon(), h('span', { class: 'agent-btn-label' }, t('Assistant')));
 
   let messages = [], busy = false, stopped = false;
   const providerSel = h('select', { class: 'agent-provider', 'aria-label': t('Modèle'), title: t('Fournisseur et modèle') },

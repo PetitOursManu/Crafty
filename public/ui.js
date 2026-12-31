@@ -71,8 +71,6 @@ const ICONS = {
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
   share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  // « Complice » : bouton Assistant seulement ; le sourire garde sa couleur (éclaircie en sombre dans ui.css).
-  complice: '<path d="M9 3.5h6a7 7 0 0 1 7 7v1a7 7 0 0 1-7 7h-3.5L6 21v-3.2a7 7 0 0 1-4-6.3v-1a7 7 0 0 1 7-7Z"/><path d="M8.5 9v1.5m7-1.5v1.5"/><path d="M10 13.5q2 2 4 0" stroke="#E08A5F" stroke-width="2.2"/>',
   sparkles: '<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   calc: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 18h.01M12 18h4"/>',
   send: '<path d="M4 12l16-8-6 16-2.5-6.5z"/>',
@@ -99,6 +97,10 @@ export function icon(name, cls = '') {
   svg.innerHTML = ICONS[name] || ICONS.file;
   return svg;
 }
+
+// « Complice » : image du bouton Assistant seulement (public/img/complice-*.png, une taille par densité d'écran).
+export const compliceIcon = () => h('img', { class: 'complice', src: '/img/complice-24.png',
+  srcset: '/img/complice-24.png 1x, /img/complice-48.png 2x, /img/complice-96.png 4x', alt: '', width: 24, height: 24, draggable: 'false', 'aria-hidden': 'true' });
 
 // Couleurs par application : halos des cartes, types de fichiers, tuile à lettre d'une application sans icône.
 // Couleurs des applications : fond de leur icône officielle (getartcraft.com/images/apps/<slug>/icon.webp, mesuré le

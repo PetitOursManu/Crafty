@@ -223,12 +223,11 @@ dialog.wide { width: min(640px, calc(100vw - 32px)); }
 @media (max-width: 720px) { .agent-btn-label { display: none; } .agent-btn { padding: 0 10px; } }
 /* Bouton « Assistant » (accueil et barre des applications) : passe devant .agent-btn et .hostbar .btn, partagés avec les autres outils. */
 .btn.agent-btn.assistant-button { height: 40px; padding: 0 14px; border: 1px solid #f6d9c8; border-radius: 12px; background: #fffbf8; color: #3d2b22; }
-.btn.agent-btn.assistant-button svg { width: 22px; height: 22px; color: inherit; stroke-width: 1.9; }
+.assistant-button .complice { display: block; flex: none; width: 24px; height: 24px; }
 .btn.agent-btn.assistant-button:hover { background: var(--hover); }
 .btn.agent-btn.assistant-button[aria-expanded=true] { background: var(--accent-soft); }
 :root[data-theme="dark"] .btn.agent-btn.assistant-button { border-color: #674a3b; background: #3d2b22; color: #fffbf8; }
 :root[data-theme="dark"] .btn.agent-btn.assistant-button:is(:hover, [aria-expanded=true]) { background: #4d372c; }
-:root[data-theme="dark"] .assistant-button svg path[stroke] { stroke: #e89b72; }
 @media (max-width: 720px) { .btn.agent-btn.assistant-button { padding: 0 10px; } }
 .agent { position: fixed; z-index: 60; top: 0; right: 0; bottom: 0; width: min(400px, 100vw); display: flex; flex-direction: column;
   background: var(--surface); border-left: 1px solid var(--line); animation: agent-in .2s var(--ease); }
