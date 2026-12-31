@@ -182,7 +182,7 @@ Chaque action est inscrite au journal d'audit.
 
 ## 9. Double authentification (phase 6)
 
-Côté utilisateur, menu du compte → *Double authentification…* :
+Côté utilisateur, *Paramètres → Connexion et sécurité → Double authentification* :
 
 - Le mot de passe est redemandé, puis un QR code s'affiche (TOTP SHA-1, 6 chiffres, 30 s) pour Aegis, Google
   Authenticator, 1Password ou Bitwarden.
@@ -212,14 +212,14 @@ Côté Crafty :
 Si l'un des trois manque, le SSO reste coupé.
 
 Côté Dashy : ajouter `https://crafty…/sso/dashy/callback` à `SSO_ALLOWED_REDIRECTS`. L'adresse exacte est affichée dans
-*Administration → Système*.
+*Administration → Connexion unique*.
 
 Fonctionnement :
 
 - La connexion se lance par « Se connecter avec Dashy » sur la page de connexion.
 - Une identité inconnue obtient un compte, sauf si l'administrateur coupe *Comptes créés par Dashy*. Ce compte n'a pas de
   mot de passe ; il est administrateur s'il l'est dans Dashy.
-- Un compte existant se lie depuis le menu du compte → *Lier mon compte Dashy*.
+- Un compte existant se lie depuis *Paramètres → Connexion et sécurité → Comptes reliés*.
 
 Ajouts par rapport à Mocky : le `state` est vérifié par le serveur, avec un cookie `__Host-` que les autres sous-domaines
 ne peuvent pas poser (pas de connexion forcée au compte d'un autre). Le rôle n'est fixé qu'à la création.
@@ -231,15 +231,15 @@ instance de Dashy.**
 
 Chaque compte peut relier des espaces de fichiers hors de Crafty : **Nextcloud** (connexion par le navigateur, Login Flow v2,
 ou mot de passe d'application), **WebDAV** (NAS, kDrive, ownCloud, Hetzner Storage Box…), **Google Drive** (« Mon Drive »),
-et pour l'administrateur un **répertoire du serveur**. Ils apparaissent comme des emplacements à côté de « Mes fichiers »
-(accueil, boîte « Ouvrir » des applications, « Copier vers… »). Le serveur relaie tout : les identifiants restent en base,
+et pour l'administrateur un **répertoire du serveur**. Ils apparaissent dans la barre latérale, sous « Mes fichiers »
+(et dans la boîte « Ouvrir » des applications, « Copier vers… »). Le serveur relaie tout : les identifiants restent en base,
 scellés par `CRAFTY_SECRET`, et ne sont jamais renvoyés au navigateur.
 
 - **Pas de versions, de corbeille, de miniatures, de favoris ni de liens de partage Crafty** sur un stockage externe : ceux du
   stockage s'appliquent. Pas de quota Crafty ; taille maximale d'un fichier et contrôle de signature comme pour « Mes fichiers ».
 - **Enregistrer** remplace le fichier sur le stockage ; s'il a changé là-bas depuis son ouverture (client de synchronisation,
   autre personne), Crafty refuse et propose « Remplacer quand même ».
-- **Partage par l'administrateur** : dans *menu du compte → Stockages externes*, la case « Accessible aux autres comptes »
+- **Partage par l'administrateur** : dans *Paramètres → Stockages externes*, la case « Accessible aux autres comptes »
   (lecture seule, ou écriture). Les autres comptes y accèdent avec les identifiants de l'administrateur, sans les voir.
 - **Réglages** (*Administration → Stockages*) : stockages personnels autorisés ou non ; adresses privées pour tous (désactivé
   par défaut : seul un administrateur peut relier un stockage à 10.x, 192.168.x, localhost…, pour qu'un compte ne se serve

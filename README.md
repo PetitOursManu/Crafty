@@ -5,11 +5,15 @@ par compte (dossiers, versions, quotas) et, si on le souhaite, des stockages ext
 Les applications tournent dans le navigateur ; le serveur authentifie, stocke les fichiers et sert les zips officiels sans
 les modifier. Décisions et règles : `CLAUDE.md`.
 
-![Accueil : les applications par genre, puis les emplacements (Mes fichiers, stockages externes) et l'explorateur de fichiers](docs/captures/accueil.png)
+![Accueil : barre latérale (Mes fichiers, favoris, corbeille, stockages externes, espace utilisé), applications et fichiers récents](docs/captures/accueil.png)
 
 | Une application dans Crafty | Barre de Crafty réduite |
 |---|---|
-| ![WordCraft ouvert dans Crafty, avec la barre du haut : document, état d'enregistrement, outils, assistant](docs/captures/application.png) | ![La même application avec la barre réduite : seule une poignée violette au logo de Crafty reste en haut](docs/captures/barre-reduite.png) |
+| ![WordCraft ouvert dans Crafty, avec la barre du haut : document, état d'enregistrement, outils, assistant](docs/captures/application.png) | ![La même application avec la barre réduite : seule une petite poignée au logo de Crafty reste en haut](docs/captures/barre-reduite.png) |
+
+| Mes fichiers | Paramètres et administration |
+|---|---|
+| ![Mes fichiers : dossiers et documents, tri, grille ou liste, import](docs/captures/fichiers.png) | ![Administration, section Fichiers et partage : quota, versions, corbeille, liens de partage](docs/captures/administration.png) |
 
 | Thème sombre | Stockages externes |
 |---|---|
@@ -20,12 +24,15 @@ les modifier. Décisions et règles : `CLAUDE.md`.
 - **Applications** : les 18 applications web du catalogue Craft, chacune dans une page hôte qui ouvre et enregistre les
   fichiers du compte (sauvegarde automatique, versions, thème du compte). La barre du haut se réduit à une poignée pour
   laisser toute la hauteur à l'application.
-- **Fichiers** : dossiers, glisser-déposer, versions, corbeille, favoris et récents, miniatures, liens de partage, quotas.
+- **Fichiers** : dossiers, glisser-déposer, versions, corbeille, favoris et récents, miniatures, liens de partage, quotas ;
+  recherche depuis l'accueil dans les applications et dans tous les dossiers.
 - **Stockages externes** : chaque compte relie son Nextcloud (connexion par le navigateur), un WebDAV ou son Google Drive ;
   l'administrateur peut aussi relier un répertoire du serveur et partager ses stockages avec les autres comptes. Ils
   s'ouvrent comme « Mes fichiers », dans l'accueil et dans les applications (voir `docs/DEPLOIEMENT.md` § 11).
 - **Comptes** : premier compte administrateur, comptes créés par l'admin, double authentification, connexion avec Dashy ou
   Kosmy Board, mode invité.
+- **Réglages rangés par sujet** : ceux du compte (apparence, sécurité, stockages) dans *Paramètres*, ceux du serveur (personnes,
+  contenu, serveur) dans *Administration*, avec le même menu à gauche.
 - **Assistant IA** (facultatif) : pilote l'explorateur et les applications qui ont une interface de commandes.
 - Interface en français ou en anglais selon le navigateur, thème clair ou sombre.
 
@@ -76,10 +83,11 @@ des applis Kosmy :
 | Retour | `{adresse de Crafty}/auth/kosmy-board/callback` |
 
 1. Dans le Board, ajoutez l'instance Crafty, puis **Modifier → Connexion unique** et activez-la (`client_secret_basic`).
-2. Dans Crafty, **Administration → Système → Connexion avec Kosmy Board** : collez l'émetteur, l'identifiant client et le secret
-   (en écriture seule, chiffré par `CRAFTY_SECRET`). La carte affiche aussi les deux adresses à donner au Board ; derrière un proxy,
+2. Dans Crafty, **Administration → Connexion unique → Kosmy Board** : collez l'émetteur, l'identifiant client et le secret
+   (en écriture seule, chiffré par `CRAFTY_SECRET`). La page affiche aussi les deux adresses à donner au Board ; derrière un proxy,
    réglez `PUBLIC_ORIGIN` pour qu'elles soient exactes.
-3. Chaque personne relie son compte une fois : connectée avec son mot de passe, menu du compte → **Relier à Kosmy Board**.
+3. Chaque personne relie son compte une fois : connectée avec son mot de passe, **Paramètres → Connexion et sécurité →
+   Relier à Kosmy Board**.
    Ensuite, « Se connecter avec Kosmy Board » sur la page de connexion, ou « Ouvrir » dans le Board, ouvre ce compte.
 
 Les comptes se relient par l'identifiant du Board (`sub`), jamais par l'e-mail, que le Board ne vérifie pas. Défaire le lien demande

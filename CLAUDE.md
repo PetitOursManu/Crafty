@@ -28,8 +28,11 @@ commandes, inutile de tout expliquer, mais dis-moi clairement ce qui est vérifi
   découpée par `scripts/decouper-icones.py` (Python + Pillow + numpy, seule exception aux outils Node) en
   `public/img/apps/<slug>.png` (256 px, transparents, mêmes marges) ; ombre portée en CSS : classe `.app-icon` de `ui.css`.
   Logo de Google Drive (stockages externes) : `public/img/gdrive.svg`.
-- Interface (`public/`) : `intercept.js` (interceptions dans l'iframe), `login.*`, `index.html` + `explorer.*` (accueil = applications + explorateur de fichiers),
-  `import.*` (page `/import` : fichier reçu d'une autre application par `postMessage`, voir README), `host.*` (page hôte de production ; journal et outils seulement pour un admin avec `?debug`), `storages.js` (emplacements et gestion des stockages externes), `admin.*` (dont `admin-storage.js`), `ui.*` (composants
+- Interface (`public/`) : `intercept.js` (interceptions dans l'iframe), `login.*`, `index.html` + `explorer.*` (accueil = applications et
+  fichiers récents ; vues Mes fichiers, Favoris, Récents, Corbeille), `shell.js` (barre latérale, menu des réglages), `settings.*` (Paramètres du
+  compte ; `settings.css` sert aussi à l'administration), `settings-ui.js` (panneaux, interrupteurs, champs communs aux réglages),
+  `import.*` (page `/import` : fichier reçu d'une autre application par `postMessage`, voir README), `host.*` (page hôte de production ; journal et outils seulement pour un admin avec `?debug`), `storages.js` (stockages externes : liens de la barre latérale, ajout, gestion), `admin.*` (avec `admin-sso.js`, `admin-storage.js`,
+  `admin-ai.js`, `admin-system.js`), `ui.*` (composants
   communs), `theme.js` (thème clair par défaut, avant le premier affichage).
 - Outils : `scripts/fetch-app.mjs` (+ `unzip.mjs`, `vendor-lib.mjs`, `verify-vendor.mjs`), `vendor-install.mjs` (applications épinglées, build),
   `precompress.mjs` (Brotli 11 + gzip → `precompressed/`), `update-app.mjs` (mise à jour testée d'une application), `accounts.mjs`
@@ -165,7 +168,7 @@ charge pas l'application et propose celles qui le lisent.
   avec lui) ; noms uniques seulement hors corbeille (index partiels) ; restauration à sa place, sinon à la racine, nom changé si pris ;
   effacement définitif à la main ou après `trash_days` (réglage admin, 30 j, 0 = pas de corbeille) ; compte dans le quota.
   L'accueil supprime sans confirmation avec « Annuler » ; l'assistant demande toujours confirmation.
-- Favoris et récents (tables `favorites`, `recents`) : accès rapide de l'accueil ; un fichier ouvert ou enregistré dans une
+- Favoris et récents (tables `favorites`, `recents`) : vues de la barre latérale et de l'accueil (`/api/quick?limit=`) ; un fichier ouvert ou enregistré dans une
   application devient récent.
 - Partage (`src/shares.js`) : lien `/s/<jeton>` vers la version courante d'un fichier, sans compte ; jeton montré une fois (base :
   SHA-256), expiration (1 h à sans limite), révocable, coupé par la corbeille, un compte désactivé ou `sharing_enabled` ; aperçu en
@@ -174,14 +177,23 @@ charge pas l'application et propose celles qui le lisent.
   (`control.thumb` : DeckCraft `file.render`, CadCraft `preview`, VectorCraft `document.serialize` png). La copie directe du canvas
   WebGPU donne une image vide (vérifié) et `screenshot()` capture toute l'interface : pas de miniature pour les autres.
 - Couleurs des applications : fond de leur icône officielle (getartcraft.com), mesuré ; jamais inventées. Elles servent encore aux
-  halos des cartes, aux types de fichiers et à la tuile à lettre d'une application sans icône dans `public/img/apps/`.
+  types de fichiers et à la tuile à lettre d'une application sans icône dans `public/img/apps/`.
 - Icônes des applications (décision du 12/12/2026) : celles de `public/img/apps/` (planche fournie, voir « Fichiers »), à la place
-  des tuiles à lettre ; `--s` = largeur visible (44 px accueil, 34 px téléphone, 30 px barre, 18 px menus).
-- Direction artistique (refonte du 16/11/2026, maquette Mocky « Crafty — refonte ») : jetons en tête de `public/ui.css` (violet
-  `#6D4AFF`, encre `#17142B`, fond lavande ; sombre indigo), barre du haut en verre dépoli, aurore animée (`body.aurora`), boutons
-  en pilule, tuiles d'application en dégradé de leur couleur (`--app`, posée par `appTile`), apparitions décalées (`--i`). Pas de
-  rebond (`--ease`). `prefers-reduced-motion` coupe toute animation. CSP : pas d'attribut `style` ni d'image `data:` (CSSOM et
-  fichiers de `public/img/`).
+  des tuiles à lettre ; `--s` = largeur visible (56 px accueil, 50 px téléphone, 30 px barre, 18 px menus).
+- Direction artistique (refonte du 31/12/2026, d'après une image fournie par l'utilisateur ; remplace celle du 16/11/2026) : jetons en
+  tête de `public/ui.css` (fond crème `#fef9f6`, barre latérale pêche `#ffefea`, accent terre cuite `#b9532f`, encre brune `#33211b` ;
+  sombre brun). Pages à plat : ni aurore, ni verre, ni dégradé, ni animation d'ambiance ; la couleur vient des icônes des applications.
+  **Le logo et les icônes restent ceux de Crafty** (pas ceux de l'image). `--accent-deco` : jauges et icônes, jamais du texte ; contraste
+  des textes 4,5 au moins, dans les deux thèmes. `prefers-reduced-motion` coupe toute animation. CSP : pas d'attribut `style` ni
+  d'image `data:` (CSSOM et fichiers de `public/img/`).
+- Navigation (31/12/2026) : barre latérale (tiroir sous 960 px) sur l'accueil, Paramètres et Administration. Une adresse par vue : `/`,
+  `/?folder=<id|root>`, `/?favorites=1`, `/?recent=1`, `/?trash=1`. La recherche de l'accueil couvre les applications et tous les dossiers
+  (`GET /api/search?q=`, fonction SQL `fold` : sans casse ni accents, hors corbeille et hors stockages externes) ; ailleurs elle filtre la liste.
+- Rangement des réglages (31/12/2026, sections déclarées dans `public/shell.js`) : `/settings.html` = compte (`account`, `appearance`,
+  `security`, `storages`) ; `/admin.html` = Personnes (`users`, `access`, `sso`), Contenu (`files`, `storage`, `ai`), Serveur (`system`,
+  `audit`), même menu à gauche. Règle : **interrupteurs, choix et cases s'enregistrent aussitôt ; les champs saisis avec le bouton
+  « Enregistrer » de leur panneau** (actif seulement s'il y a un changement). Le menu du compte ne garde que Paramètres, Administration,
+  Thème, Se déconnecter. Anciens liens gardés : `/admin.html#settings` → `access`, `/?storages=1` → Paramètres.
 - Langue (15/11/2026) : français ou anglais selon la langue du navigateur (`navigator.languages[0]` commence par `fr` →
   français, sinon anglais). Le français est la source : `t('texte français {x}', { x })` (`public/i18n.js`), dictionnaires
   `public/i18n/en-*.js` ; pages : `data-i18n` / `data-i18n-attr` traduits par `translateDom()` (`theme.js` masque la page
@@ -201,7 +213,7 @@ charge pas l'application et propose celles qui le lisent.
 - SSO Dashy (17/11/2026) : protocole de Mocky (HS256, 60 s, `aud` = `PUBLIC_ORIGIN`, `jti` unique), `state` vérifié par le serveur
   (cookie `__Host-`), création de compte réglable (`sso_create_accounts`), liaison d'un compte existant, rôle fixé à la création.
   Exception assumée à « pas d'état modifié en GET » : `/sso/dashy/callback`.
-- Connexion avec Kosmy Board (17/11/2026, `src/kosmy-board.js`, `public/admin-kosmy.js`) : client OpenID Connect du Board, convention
+- Connexion avec Kosmy Board (17/11/2026, `src/kosmy-board.js`, `public/admin-sso.js`) : client OpenID Connect du Board, convention
   Kosmy `/auth/kosmy-board/login` (accepte `iss` et `target_link_uri` de même origine) et `/auth/kosmy-board/callback` (`iss` vérifié,
   `client_secret_basic`). state, nonce et PKCE S256 gardés côté serveur (usage unique, 10 min) et liés au navigateur par un cookie ;
   ID token vérifié sans dépendance (RS256 via `jwks_uri`, `iss`, `aud`, `exp`, `nonce`). Comptes reliés par `sub` (colonne
