@@ -8,6 +8,9 @@
     var dark = choice === 'dark' || (choice === 'system' && mq && mq.matches);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     document.documentElement.setAttribute('data-theme-choice', choice);
+    // Barre du navigateur (téléphone) de la couleur du fond (--bg de ui.css).
+    var meta = document.querySelector('meta[name=theme-color]');
+    if (meta) meta.setAttribute('content', dark ? '#1b1411' : '#fef9f6');
   }
   apply(read());
   // Interface en anglais : page masquée jusqu'à la traduction de ses textes (public/i18n.js), une seconde au plus.

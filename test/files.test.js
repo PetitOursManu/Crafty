@@ -183,3 +183,35 @@ test('suppression d\'un compte : fichiers et octets effacés', async () => {
   assert.equal(blobCount(), n - 2);
   assert.equal((await c.get('/api/fs')).status, 401);
 });
+
+test('recherche : tous les dossiers du compte, sans casse ni accents, hors corbeille ; jamais ceux d\'un autre', async () => {
+  const d1 = (await a.post('/api/folders', { name: 'Été recherche' })).data;
+  const d2 = (await a.post('/api/folders', { name: 'Sous', parentId: d1.id })).data;
+  const f = (await a.upload('Reçu ÉTÉ 100%.pdf', PDF('recherche'))).data;
+  await a.patch(`/api/files/${f.id}`, { folderId: d2.id });
+  let r = await a.get(`/api/search?q=${encodeURIComponent('ete')}`);
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.data.folders.map((x) => x.name), ['Été recherche']);
+  assert.deepEqual(r.data.files.map((x) => x.id), [f.id]);
+  assert.deepEqual(r.data.files[0].in, ['Été recherche', 'Sous'], 'emplacement affiché');
+  // Les caractères spéciaux de LIKE sont du texte.
+  assert.deepEqual((await a.get(`/api/search?q=${encodeURIComponent('100%')}`)).data.files.map((x) => x.id), [f.id]);
+  assert.equal((await a.get(`/api/search?q=${encodeURIComponent('%')}`)).data.folders.length, 0);
+  assert.deepEqual((await b.get('/api/search?q=ete')).data, { folders: [], files: [] }, 'autre compte');
+  assert.equal((await a.get('/api/search?q=%20')).status, 400);
+  assert.equal((await s.client().get('/api/search?q=ete')).status, 401);
+  await a.del(`/api/files/${f.id}`);
+  assert.equal((await a.get('/api/search?q=ete')).data.files.length, 0, 'corbeille');
+});
+
+test('récents : limite choisie par la page, bornée', async () => {
+  for (let i = 0; i < 15; i++) {
+    const f = (await a.upload(`Recent-${i}.pdf`, PDF(`recent ${i}`))).data;
+    await a.post('/api/recents', { fileId: f.id, app: 'demo' });
+  }
+  assert.equal((await a.get('/api/quick')).data.recents.length, 12);
+  assert.equal((await a.get('/api/quick?limit=3')).data.recents.length, 3);
+  const all = (await a.get('/api/quick?limit=9999')).data.recents;
+  assert.ok(all.length >= 15 && all.length <= 50);
+  assert.equal(all[0].versions, 1);
+});

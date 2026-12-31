@@ -81,6 +81,12 @@ const ICONS = {
   drive: '<path d="M8.5 4h7l5 8.5-3.5 6h-10l-3.5-6z"/><path d="M8.5 4l5 8.5h7M3.5 12.5h10L10 18.5"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8"/>',
+  chevronDown: '<path d="M6 9l6 6 6-6"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M15.5 4.8a3.5 3.5 0 0 1 0 6.4M17.5 14a6.5 6.5 0 0 1 4 6"/>',
+  door: '<path d="M13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13"/><path d="M10 8l4 4-4 4M14 12H4"/>',
+  sliders: '<path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  journal: '<path d="M6 3h12a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
   home: '<path d="M4 11l8-7 8 7v8.5a1.5 1.5 0 0 1-1.5 1.5H15v-6H9v6H5.5A1.5 1.5 0 0 1 4 19.5z"/>',
 };
 export function icon(name, cls = '') {
@@ -137,7 +143,7 @@ export function formatSize(n) {
   if (n < 1024) return FR ? `${n} o` : `${n} B`;
   const u = FR ? ['Kio', 'Mio', 'Gio', 'Tio'] : ['KiB', 'MiB', 'GiB', 'TiB']; let i = -1;
   do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
-  const v = n.toFixed(n < 10 ? 1 : 0);
+  const v = n.toFixed(n < 10 ? 1 : 0).replace(/\.0$/, '');
   return `${FR ? v.replace('.', ',') : v} ${u[i]}`;
 }
 export function formatDate(ms) {
@@ -322,7 +328,8 @@ export async function logout(me) {
   await api('/api/auth/logout', { method: 'POST' }).catch(() => {});
   location.href = '/login.html';
 }
-// Menu du compte (avatar en haut à droite).
+// Menu du compte (avatar en haut à droite) : l'essentiel. Mot de passe, double authentification, comptes reliés et stockages
+// sont dans Paramètres (settings.html). Le thème reste ici : il se change aussi depuis une application, sans la quitter.
 export function accountButton(me) {
   const name = me.guest ? t('Invité') : me.user.username;
   const btn = h('button', { class: 'avatar', type: 'button', 'aria-haspopup': 'menu', title: name, 'aria-label': t('Compte : {name}', { name }) },
@@ -331,19 +338,10 @@ export function accountButton(me) {
     const choice = window.craftTheme.get();
     openMenu([
       { heading: me.guest ? t('Session invitée') : me.user.role === 'admin' ? t('{name} · administrateur', { name }) : name },
+      !me.guest && { label: t('Paramètres'), icon: 'sliders', onClick: () => { location.href = '/settings.html'; } },
+      !me.guest && me.user.role === 'admin' && { label: t('Administration'), icon: 'shield', onClick: () => { location.href = '/admin.html'; } },
       { label: t('Thème'), icon: THEMES.find((th) => th.id === choice)?.icon || 'sun',
         submenu: THEMES.map((th) => ({ label: th.label, icon: th.id === choice ? 'check' : th.icon, onClick: () => setTheme(th.id, !me.guest) })) },
-      !me.guest && me.user.hasPassword !== false && { label: t('Changer le mot de passe'), icon: 'key', onClick: changePasswordDialog },
-      !me.guest && me.user.hasPassword !== false && { label: me.user.twoFactor ? t('Double authentification (active)') : t('Double authentification…'), icon: 'shield',
-        onClick: () => import('/account.js').then((m) => m.twoFactorDialog()).catch((e) => toast({ type: 'error', title: t('Chargement impossible'), detail: e.message })) },
-      !me.guest && me.user.ssoDashy && !me.user.dashy && { label: t('Lier mon compte Dashy'), icon: 'user',
-        onClick: () => import('/account.js').then((m) => m.startDashy({ link: true })).catch((e) => toast({ type: 'error', title: t('Liaison avec Dashy impossible'), detail: e.message })) },
-      !me.guest && me.user.kosmyBoard && !me.user.kosmy && { label: t('Relier à Kosmy Board'), icon: 'grid',
-        onClick: () => import('/account.js').then((m) => m.startKosmyLink()).catch((e) => toast({ type: 'error', title: t('Liaison avec Kosmy Board impossible'), detail: e.message })) },
-      !me.guest && me.user.kosmy && me.user.hasPassword !== false && { label: t('Délier de Kosmy Board…'), icon: 'grid',
-        onClick: () => import('/account.js').then((m) => m.kosmyUnlinkDialog()).catch((e) => toast({ type: 'error', title: t('Chargement impossible'), detail: e.message })) },
-      !me.guest && { label: t('Stockages externes…'), icon: 'cloud', onClick: () => { location.href = '/?storages=1'; } },
-      !me.guest && me.user.role === 'admin' && { label: t('Administration'), icon: 'shield', onClick: () => { location.href = '/admin.html'; } },
       { separator: true },
       me.guest ? { label: t('Se connecter'), icon: 'user', onClick: () => logout(me) } : { label: t('Se déconnecter'), icon: 'logout', onClick: () => logout(me) },
     ], menuAt(btn));

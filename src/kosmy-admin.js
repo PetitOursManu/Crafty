@@ -84,7 +84,7 @@ export async function authenticate(kosmy, req, t) {
     throw new BoardError(401, 'invalid_token');
   }
   const u = id.user;
-  if (!u) throw new BoardError(403, 'not_linked', t('Ce compte Kosmy Board n\'est relié à aucun compte Crafty. Connectez-vous à Crafty avec votre mot de passe, puis menu du compte → Relier à Kosmy Board.'));
+  if (!u) throw new BoardError(403, 'not_linked', t('Ce compte Kosmy Board n\'est relié à aucun compte Crafty. Connectez-vous à Crafty avec votre mot de passe, puis Paramètres → Connexion et sécurité → Relier à Kosmy Board.'));
   if (u.disabled) throw new BoardError(403, 'forbidden', t('Votre compte Crafty est désactivé.'));
   if (u.role !== 'admin') throw new BoardError(403, 'forbidden', t('Votre compte Crafty n\'a pas les droits d\'administration.'));
   if (u.must_change) throw new BoardError(403, 'forbidden', t('Changez d\'abord le mot de passe provisoire de votre compte Crafty.'));
@@ -388,7 +388,7 @@ export function kosmyAdminRoutes(app, { kosmy, admin, ai, apps, db, sso }) {
           { label: t('Adresse de retour'), value: k.redirectUri },
           { label: t('Adresse de lancement'), value: k.loginUri },
         ] },
-        { type: 'notice', tone: 'info', text: t('L\'émetteur, l\'identifiant et le secret client se changent dans Crafty (Administration → Système) : les modifier d\'ici couperait l\'accès du Board.') },
+        { type: 'notice', tone: 'info', text: t('L\'émetteur, l\'identifiant et le secret client se changent dans Crafty (Administration → Connexion unique) : les modifier d\'ici couperait l\'accès du Board.') },
         { type: 'form', id: 'kosmy', title: t('Création automatique de compte'), action: 'save-kosmy', submit: t('Enregistrer'), fields: [
           { name: 'createAccounts', label: t('Création automatique de compte'), type: 'checkbox', value: k.createAccounts,
             help: t('Un compte Kosmy Board inconnu obtient un compte Crafty (simple utilisateur) à sa première connexion. Sinon, seuls les comptes reliés peuvent se connecter.') },

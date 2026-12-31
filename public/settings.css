@@ -1,0 +1,128 @@
+/* Paramètres (settings.html) et administration (admin.html) : même coque et mêmes composants (settings-ui.js).
+   Une section = un titre, une phrase, des panneaux ; un panneau = des lignes « libellé et explication à gauche, réglage à droite ». */
+.page { width: 100%; max-width: 940px; margin: 0 auto; padding: 20px 40px 72px; display: flex; flex-direction: column; gap: 22px; }
+.page-part { display: flex; flex-direction: column; gap: 22px; }
+.page.wide { max-width: 1240px; }
+.side-groups { margin-top: 24px; }
+.sidebar .brand { margin-bottom: 24px; }
+
+.set-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 4px; }
+.set-head p { margin: 6px 0 0; max-width: 72ch; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 22px 24px; }
+.panel > h2 { font-size: 17px; }
+.panel > h2 + .lead { margin: 5px 0 0; }
+.panel > .lead + *, .panel > h2 + *:not(.lead) { margin-top: 14px; }
+.panel p { margin: 0; }
+.panel > * + p, .panel > p + *, .panel > * + .form { margin-top: 14px; }
+.panel .lead { max-width: 74ch; font-size: 14.5px; }
+.panel-foot { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+
+/* Ligne de réglage */
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 28px; padding: 15px 0; border-top: 1px solid var(--line); }
+.panel > .set-row:first-child, .panel > form:first-child > .set-row:first-child { border-top: 0; padding-top: 2px; }
+.panel > .set-row:last-child { padding-bottom: 2px; }
+.panel > h2 + .set-row, .panel > .lead + .set-row, .panel > h2 + form > .set-row:first-child, .panel > .lead + form > .set-row:first-child { margin-top: 0; border-top: 0; }
+label.set-row { cursor: pointer; }
+.set-row.top { align-items: flex-start; } .set-row.top .set-txt { flex: 1; } .set-row.top .set-sub { padding: 12px 0 0; }
+.form > .set-row { border: 0; padding: 0; }
+.set-txt { min-width: 0; }
+.set-txt strong { font-weight: 600; }
+.set-txt .mut { font-size: 14px; max-width: 64ch; }
+.set-ctl { display: flex; align-items: center; gap: 9px; flex: none; }
+.set-ctl .unit { min-width: 62px; color: var(--mut); font-size: 14px; }
+.set-ctl input[type=number] { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+.set-ctl select { width: auto; max-width: 260px; }
+.set-sub { padding: 2px 0 14px; display: flex; flex-direction: column; gap: 9px; }
+
+/* Compte, apparence */
+.me { display: flex; align-items: center; gap: 18px; }
+.me .avatar { width: 60px; height: 60px; font-size: 23px; }
+.me strong { display: block; font-size: 19px; }
+.me .btn { margin-left: auto; }
+.panel .usage { max-width: 420px; }
+.themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+.theme-opt { display: flex; flex-direction: column; gap: 10px; padding: 10px 10px 12px; border: 1.5px solid var(--line-2); border-radius: 14px; cursor: pointer; transition: border-color .15s, background .15s; }
+.theme-opt:hover { background: var(--hover); }
+.theme-opt:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.theme-opt:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+.theme-opt .check { font-weight: 600; padding-left: 4px; }
+/* Aperçu : barre latérale, titre, pastilles ; « Système » montre les deux moitiés. Couleurs fixes : elles illustrent l'autre thème. */
+.theme-pic { height: 92px; border-radius: 9px; overflow: hidden; display: grid; grid-template-columns: 1fr; border: 1px solid var(--line); }
+.theme-pic.system { grid-template-columns: 1fr 1fr; }
+.theme-pic i { --b: #fef9f6; --s: #ffefea; --k: #d17a58; --l: #e5cfc5; display: block; background:
+  radial-gradient(circle at 50% 50%, var(--k) 0 7px, transparent 7.5px) 34% 62% / 24px 24px no-repeat,
+  radial-gradient(circle at 50% 50%, var(--l) 0 7px, transparent 7.5px) 58% 62% / 24px 24px no-repeat,
+  radial-gradient(circle at 50% 50%, var(--l) 0 7px, transparent 7.5px) 82% 62% / 24px 24px no-repeat,
+  linear-gradient(var(--l), var(--l)) 44% 26% / 40% 7px no-repeat, linear-gradient(90deg, var(--s) 0 22%, var(--b) 22%); }
+.theme-pic i.d { --b: #1b1411; --s: #2d211c; --k: #e08a66; --l: #4e3b33; }
+
+/* Tableaux */
+.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.panel .table-wrap { border-radius: 12px; }
+.table .when { white-space: nowrap; }
+.panel > .form + .set-row { margin-top: 22px; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table th { font-size: 13.5px; color: var(--mut); font-weight: 600; white-space: nowrap; }
+.table tr:last-child td { border-bottom: 0; }
+.table.compact td, .table.compact th { font-size: 14px; padding: 9px 14px; }
+.table td.wrap { overflow-wrap: anywhere; min-width: 190px; max-width: 320px; }
+.who { display: flex; align-items: center; gap: 13px; }
+.who strong { font-weight: 600; }
+.who > svg.i { color: var(--accent-ink); }
+.who .badges { display: flex; gap: 4px; flex-wrap: wrap; }
+.who .badges:not(:empty) { margin-top: 4px; }
+.space { min-width: 150px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--mut); }
+.space .meter { height: 6px; }
+.apps-cell { display: flex; gap: 4px; flex-wrap: wrap; }
+
+/* Choix d'applications ou de comptes */
+.choice { display: flex; flex-direction: column; gap: 9px; }
+.app-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; padding: 4px 0 0 26px; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; padding-left: 26px; }
+.chip-check { display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px; border: 1px solid var(--line-2); border-radius: 9px; font-size: 14px; cursor: pointer; }
+.chip-check:has(input:checked) { background: var(--accent-soft); border-color: transparent; }
+.chip-check input { margin: 0; accent-color: var(--accent); }
+fieldset.group { border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin: 0; }
+fieldset.group legend { padding: 0 6px; margin-left: -6px; font-weight: 600; font-size: 14px; }
+.temp-pass { display: flex; gap: 8px; }
+.temp-pass input { font-family: ui-monospace, Consolas, monospace; }
+
+/* Assistant IA : un fournisseur par ligne, réglé dans une fenêtre */
+.providers { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.providers li { display: grid; grid-template-columns: minmax(130px, 190px) minmax(0, 1fr) auto auto; gap: 14px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.providers li:last-child { border-bottom: 0; padding-bottom: 0; }
+.providers strong { font-weight: 600; }
+.providers .model { font-size: 14px; color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dlg-foot .grow { margin-right: auto; }
+.ai-test:empty { display: none; }
+.notice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-radius: 14px; background: var(--warn-soft); font-size: 14.5px; }
+.notice svg.i { color: var(--warn); margin-top: 2px; }
+.copy-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; }
+.copy-line .btn { height: 26px; }
+.kv { align-items: baseline; }
+.panel ul.dirs { margin: 0; padding-left: 20px; }
+
+@media (max-width: 960px) { .page { padding: 8px 16px 56px; } }
+@media (max-width: 640px) {
+  h1 { font-size: 24px; }
+  .panel { padding: 18px 16px; }
+  .set-row.stack { flex-direction: column; align-items: stretch; gap: 10px; }
+  .set-ctl .unit { min-width: 0; }
+  .me { flex-wrap: wrap; } .me .btn { margin-left: 0; }
+  .app-checks, .chips { padding-left: 0; }
+  .providers li { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .providers .model { grid-column: 1; } .providers .badge { grid-column: 2; grid-row: 1; justify-self: end; } .providers .btn { grid-column: 2; grid-row: 2; }
+  /* Comptes en fiches : nom et menu en haut, puis applications, espace et dernière connexion avec leur libellé. */
+  .table.stack thead { display: none; }
+  .table.stack, .table.stack tbody { display: block; }
+  .table.stack tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 12px; padding: 16px; border-bottom: 1px solid var(--line); }
+  .table.stack tr:last-child { border-bottom: 0; }
+  .table.stack td { display: block; padding: 0; border: 0; min-width: 0; }
+  .table.stack td:first-child { grid-column: 1; grid-row: 1; }
+  .table.stack td.actions { grid-column: 2; grid-row: 1; align-self: start; }
+  .table.stack td[data-label] { grid-column: 1 / -1; display: grid; grid-template-columns: 9em minmax(0, 1fr); gap: 10px; align-items: center; }
+  .table.stack td[data-label]::before { content: attr(data-label); font-size: 13.5px; color: var(--mut); }
+  .table.stack td[data-label] > .badge { justify-self: start; }
+  .table.stack .space { min-width: 0; }
+}

@@ -52,8 +52,6 @@ export default {
   'Indiquez le code.': 'Enter the code.',
 
   // ui.js : menu du compte
-  'Double authentification (active)': 'Two-factor authentication (on)',
-  'Double authentification…': 'Two-factor authentication…',
   'Lier mon compte Dashy': 'Link my Dashy account',
 
   // admin.js
@@ -80,7 +78,6 @@ export default {
 
   // admin.html, admin-system.js
   'Système': 'System',
-  'Réseau, connexion unique, secrets et sauvegardes.': 'Network, single sign-on, secrets and backups.',
   'Correct': 'Correct',
   "L'adresse retenue est celle que Cloudflare a reçue du visiteur.": 'The address used is the one Cloudflare received from the visitor.',
   'À corriger': 'Needs fixing',
@@ -124,17 +121,17 @@ export default {
     'Automatic snapshot every {n} h in DATA_DIR/backups (copy it off the server with the rest of the volume).',
   'Instantané automatique désactivé (BACKUP_EVERY_HOURS). À la main : node scripts/backup.mjs': 'Automatic snapshot off (BACKUP_EVERY_HOURS). By hand: node scripts/backup.mjs',
 
-  // Connexion avec Kosmy Board : account.js, admin-kosmy.js, login.js, ui.js, admin.js
+  // Connexion avec Kosmy Board : account.js, admin-sso.js, login.js, ui.js, admin.js
   'Compte relié à Kosmy Board : vous pouvez maintenant vous connecter avec Kosmy Board.': 'Account linked to Kosmy Board: you can now sign in with Kosmy Board.',
-  "La connexion avec Kosmy Board n'est pas réglée : voir Administration → Système.": 'Sign-in with Kosmy Board is not set up: see Administration → System.',
+  "La connexion avec Kosmy Board n'est pas réglée : voir Administration → Connexion unique.": 'Sign-in with Kosmy Board is not set up: see Administration → Single sign-on.',
   "Ce Kosmy Board n'est pas celui réglé dans Crafty.": 'This Kosmy Board is not the one set up in Crafty.',
   'Kosmy Board ne répond pas : réessayez plus tard.': 'Kosmy Board is not responding: try again later.',
   "La connexion avec Kosmy Board a expiré ou vient d'un autre onglet : recommencez.": 'The Kosmy Board sign-in expired or came from another tab: please try again.',
   "Kosmy Board a refusé l'accès : cet espace Crafty n'est pas dans votre Board.": 'Kosmy Board denied access: this Crafty space is not in your Board.',
   "Kosmy Board a refusé l'identifiant ou le secret client : la configuration est à vérifier.": 'Kosmy Board refused the client ID or secret: the configuration needs checking.',
   'Réponse de Kosmy Board refusée (jeton invalide) : la configuration est à vérifier.': 'Kosmy Board response refused (invalid token): the configuration needs checking.',
-  "Ce compte Kosmy Board n'est relié à aucun compte Crafty. Connectez-vous avec votre mot de passe, puis « Relier à Kosmy Board » dans le menu du compte.":
-    'This Kosmy Board account is not linked to any Crafty account. Sign in with your password, then use “Link to Kosmy Board” in the account menu.',
+  "Ce compte Kosmy Board n'est relié à aucun compte Crafty. Connectez-vous avec votre mot de passe, puis « Relier à Kosmy Board » dans Paramètres → Connexion et sécurité.":
+    'This Kosmy Board account is not linked to any Crafty account. Sign in with your password, then use “Link to Kosmy Board” in Settings → Sign-in and security.',
   'Ce compte Kosmy Board est déjà relié à un autre compte Crafty.': 'This Kosmy Board account is already linked to another Crafty account.',
   'Votre compte est déjà relié à un compte Kosmy Board.': 'Your account is already linked to a Kosmy Board account.',
   'La connexion avec Kosmy Board a échoué : recommencez.': 'Sign-in with Kosmy Board failed: please try again.',

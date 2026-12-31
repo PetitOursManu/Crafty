@@ -10,7 +10,6 @@ export default {
   'Erreur': 'Error',
   'Emplacements': 'Locations',
   'Stockages externes': 'External storage',
-  'Stockages externes…': 'External storage…',
   'Ajouter un stockage': 'Add storage',
   'Stockages': 'Storage',
   'Google Drive est relié à Crafty.': 'Google Drive is connected to Crafty.',
@@ -89,7 +88,6 @@ export default {
   'Chaque compte peut relier ses propres stockages (Nextcloud, WebDAV, Google Drive). Les administrateurs le peuvent toujours.': 'Each account can connect its own storage (Nextcloud, WebDAV, Google Drive). Administrators always can.',
   'Adresses privées pour tous': 'Private addresses for everyone',
   'Permet aux simples comptes de relier un stockage sur le réseau local du serveur (10.x, 192.168.x, localhost…). Désactivé : seuls les administrateurs le peuvent, ce qui évite qu\'un compte se serve de Crafty pour sonder le réseau interne.': 'Lets regular accounts connect storage on the server’s local network (10.x, 192.168.x, localhost…). Off: only administrators can, which stops an account from using Crafty to probe the internal network.',
-  'Pour ouvrir un de vos stockages aux autres comptes : menu du compte › Stockages externes, case « Accessible aux autres comptes ».': 'To open one of your storages to other accounts: account menu › External storage, “Available to other accounts” box.',
   'Gérer mes stockages': 'Manage my storage',
   'Créez un client OAuth « Application Web » dans Google Cloud (API Google Drive activée), avec cette adresse de redirection autorisée :': 'Create a “Web application” OAuth client in Google Cloud (Google Drive API enabled), with this authorized redirect URI:',
   'PUBLIC_ORIGIN n\'est pas défini : l\'adresse est celle de cette page. Définissez-la en production.': 'PUBLIC_ORIGIN is not set: the address is the one of this page. Set it in production.',
@@ -105,6 +103,8 @@ export default {
   'Stockage externe retiré': 'External storage removed',
   'Réglages Google Drive modifiés': 'Google Drive settings changed',
   'Fichier copié': 'File copied',
+
+  'Pour ouvrir un de vos stockages aux autres comptes : Paramètres → Stockages externes, case « Accessible aux autres comptes ».': 'To open one of your storages to other accounts: Settings → External storage, “Available to other accounts” box.',
 
   // explorer.js : copie entre emplacements
   'Emplacement inaccessible': 'Location unavailable',

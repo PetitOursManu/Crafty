@@ -1,6 +1,6 @@
-// Accueil, compléments : vue Corbeille, accès rapide (récents et favoris), miniatures des images.
-// x : ce que l'explorateur partage (état, rechargement, ouverture, icônes).
-import { api, h, icon, toast, confirmDialog, formatSize, formatDate, formatDateTime, appTile } from '/ui.js';
+// Explorateur, compléments : vue Corbeille, partage par lien, miniatures des images.
+// x : ce que l'explorateur partage (icônes, message de liste vide, compteur de la barre latérale).
+import { api, h, icon, toast, confirmDialog, formatSize, formatDate, formatDateTime } from '/ui.js';
 import { t } from '/i18n.js';
 
 // ---------- Miniatures ----------
@@ -61,35 +61,6 @@ export function wantThumb(el, file, onReady) {
 }
 export const thumbUrl = (file) => `/api/files/${file.id}/thumb?v=${encodeURIComponent(file.thumb)}`;
 
-// ---------- Accès rapide : récents et favoris ----------
-export function quickAccess(x) {
-  const root = document.getElementById('quick');
-  let tab = (() => { try { return localStorage.getItem('craft-quick-tab') || 'recents'; } catch { return 'recents'; } })();
-  let data = { recents: [], favorites: [] };
-  const card = (it) => {
-    const isFolder = it.type === 'folder';
-    const app = isFolder ? null : x.appBySlug(it.openedWith) || x.defaultApp(it);
-    const thumb = h('div', { class: 'q-thumb' });
-    if (!isFolder && it.thumb) thumb.append(h('img', { src: thumbUrl(it), alt: '', loading: 'lazy' }));
-    else thumb.append(isFolder ? x.folderIcon() : x.docIcon(it.name));
-    const sub = isFolder ? t('Dossier') : tab === 'recents' ? `${app ? `${app.name} · ` : ''}${formatDate(it.openedAt)}` : `${formatSize(it.size)} · ${formatDate(it.updatedAt)}`;
-    return h('button', { type: 'button', class: 'q-card', title: it.name, onclick: () => (isFolder ? x.openFolder(it.id) : x.openFile(it, it.openedWith && app ? it.openedWith : undefined)) },
-      thumb, h('div', { class: 'q-meta' }, h('div', { class: 'q-name' }, app && !isFolder ? appTile(app, 'app-tile mini') : null, h('span', {}, it.name)), h('div', { class: 'q-sub' }, sub)));
-  };
-  function render() {
-    const list = data[tab] || [];
-    root.hidden = !data.recents.length && !data.favorites.length;
-    if (root.hidden) return;
-    const tabBtn = (id, label, n) => h('button', { type: 'button', role: 'tab', 'aria-selected': String(tab === id), onclick: () => { tab = id; try { localStorage.setItem('craft-quick-tab', id); } catch {} render(); } },
-      label, n ? h('span', { class: 'count' }, String(n)) : null);
-    root.replaceChildren(
-      h('div', { class: 'q-head', role: 'tablist', 'aria-label': t('Accès rapide') }, tabBtn('recents', t('Récents'), data.recents.length), tabBtn('favorites', t('Favoris'), data.favorites.length)),
-      list.length ? h('div', { class: 'q-row' }, ...list.map(card))
-        : h('p', { class: 'mut q-empty' }, tab === 'recents' ? t('Les fichiers ouverts dans une application apparaîtront ici.') : t('Ajoutez des fichiers ou des dossiers aux favoris (clic droit › Ajouter aux favoris).')));
-  }
-  return { refresh: async () => { try { data = await api('/api/quick'); } catch {} render(); } };
-}
-
 // ---------- Vue Corbeille ----------
 // Origine d'un élément (« Mes fichiers / … » ou « dossier supprimé », en français côté serveur) : traduite à l'affichage.
 function fromLabel(from) {
@@ -114,14 +85,14 @@ export function trashView(x) {
     await render();
     x.refreshCount();
   }
-  async function render() {
+  // current : faux si l'utilisateur a changé de vue avant la réponse.
+  async function render(current = () => true) {
     const items = document.getElementById('items');
     let d;
     try { d = await api('/api/trash'); } catch (e) { toast({ type: 'error', title: t('Corbeille indisponible'), detail: e.message }); return; }
+    if (!current()) return;
     items.className = 'items trash';
-    document.getElementById('empty').hidden = d.items.length > 0;
-    document.getElementById('empty').querySelector('strong').textContent = t('La corbeille est vide.');
-    document.getElementById('empty').querySelector('.mut').textContent = d.days ? t('Les éléments supprimés y restent {n} jours.', { n: d.days }) : t('Corbeille désactivée : les suppressions sont définitives.');
+    x.showEmpty(!d.items.length, t('La corbeille est vide.'), d.days ? t('Les éléments supprimés y restent {n} jours.', { n: d.days }) : t('Corbeille désactivée : les suppressions sont définitives.'));
     const bar = h('div', { class: 'trash-bar' },
       h('span', { class: 'mut' }, d.days ? t('Effacement automatique après {n} jours.', { n: d.days }) : ''),
       h('div', { class: 'spacer' }),

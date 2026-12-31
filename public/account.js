@@ -43,14 +43,14 @@ export const codeInput = (recovery = false) => h('input', { type: 'text', inputm
 // ---------- Kosmy Board (OpenID Connect) ----------
 const KOSMY_MESSAGES = {
   linked: () => t('Compte relié à Kosmy Board : vous pouvez maintenant vous connecter avec Kosmy Board.'),
-  'not-configured': () => t('La connexion avec Kosmy Board n\'est pas réglée : voir Administration → Système.'),
+  'not-configured': () => t('La connexion avec Kosmy Board n\'est pas réglée : voir Administration → Connexion unique.'),
   issuer: () => t('Ce Kosmy Board n\'est pas celui réglé dans Crafty.'),
   unreachable: () => t('Kosmy Board ne répond pas : réessayez plus tard.'),
   state: () => t('La connexion avec Kosmy Board a expiré ou vient d\'un autre onglet : recommencez.'),
   denied: () => t('Kosmy Board a refusé l\'accès : cet espace Crafty n\'est pas dans votre Board.'),
   client: () => t('Kosmy Board a refusé l\'identifiant ou le secret client : la configuration est à vérifier.'),
   token: () => t('Réponse de Kosmy Board refusée (jeton invalide) : la configuration est à vérifier.'),
-  'no-account': () => t('Ce compte Kosmy Board n\'est relié à aucun compte Crafty. Connectez-vous avec votre mot de passe, puis « Relier à Kosmy Board » dans le menu du compte.'),
+  'no-account': () => t('Ce compte Kosmy Board n\'est relié à aucun compte Crafty. Connectez-vous avec votre mot de passe, puis « Relier à Kosmy Board » dans Paramètres → Connexion et sécurité.'),
   disabled: () => t('Ce compte est désactivé.'),
   access: () => t('Kosmy Board a transmis un accès illisible pour Crafty : demandez à l\'administrateur du Board de vérifier votre rôle.'),
   ratelimit: () => t('Trop de tentatives, réessayez dans une minute.'),
@@ -132,6 +132,7 @@ function recoveryView(codes) {
   ];
 }
 
+// Renvoie la fenêtre : à sa fermeture, la page des paramètres relit l'état du compte.
 export async function twoFactorDialog() {
   const st = await api('/api/me/2fa');
   const s = stepper(t('Double authentification'));
@@ -162,7 +163,7 @@ export async function twoFactorDialog() {
         } });
       } catch (x) { e1.textContent = x.message; }
     } });
-    return;
+    return s.dlg;
   }
 
   // Active : régénérer les codes de secours ou désactiver (mot de passe + code).
@@ -183,4 +184,5 @@ export async function twoFactorDialog() {
       h('button', { class: 'btn danger', type: 'button', onclick: () => confirmStep(t('La connexion ne demandera plus que le mot de passe.'), '/api/me/2fa/disable',
         () => { s.dlg.close('done'); toast({ title: t('Double authentification désactivée.') }); }) }, t('Désactiver…'))),
   ], { cancel: t('Fermer') });
+  return s.dlg;
 }

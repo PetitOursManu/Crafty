@@ -1,63 +1,27 @@
-// Administration : comptes, applications par compte, réglages (inscription, invités, versions, quotas), journal.
+// Administration : ce qui vaut pour tout le service, une section par sujet (liste et ordre : ADMIN_GROUPS de shell.js).
+// Ici : comptes, inscription et invités, fichiers et partage, journal. Ailleurs : connexion unique (admin-sso.js), stockages
+// (admin-storage.js), assistant (admin-ai.js), système (admin-system.js).
 import { renderAi } from '/admin-ai.js';
+import { renderSso } from '/admin-sso.js';
 import { renderSystem } from '/admin-system.js';
 import { renderStorage } from '/admin-storage.js';
-import { api, h, icon, toast, dialog, confirmDialog, openMenu, menuAt, appTile, formatSize, formatDateTime, accountButton, syncTheme } from '/ui.js';
+import { api, h, icon, toast, dialog, confirmDialog, openMenu, menuAt, formatSize, formatDateTime, accountButton, syncTheme } from '/ui.js';
 import { t, translateDom } from '/i18n.js';
+import { mountShell, settingsNav } from '/shell.js';
+import { appsChooser, copyButton, failed as fail, head, inOrder, numbersForm, panel, saved, sectionViewer, switchRow } from '/settings-ui.js';
 
 translateDom();
+mountShell();
 
 const $ = (id) => document.getElementById(id);
-let me, apps = [], users = [], settings = null, ssoEnabled = false;
+let me, apps = [], users = [], settings = null;
 const GIB = 1024 ** 3, MIB = 1024 ** 2;
+const patchSettings = async (body) => { settings = await api('/api/admin/settings', { method: 'PATCH', body }); };
 
 function tempPassword() {
   const abc = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const r = crypto.getRandomValues(new Uint32Array(14));
   return [...r].map((x) => abc[x % abc.length]).join('');
-}
-const fail = (title) => (e) => toast({ type: 'error', title, detail: e.message });
-
-// ---------- Onglets ----------
-const TABS = ['users', 'settings', 'ai', 'storage', 'system', 'audit'];
-function selectTab(name) {
-  for (const tb of TABS) {
-    const on = tb === name;
-    $(`tab-${tb}`).setAttribute('aria-selected', String(on));
-    $(`tab-${tb}`).tabIndex = on ? 0 : -1;
-    $(`panel-${tb}`).hidden = !on;
-  }
-  $(`tab-${name}`).scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  history.replaceState(null, '', `#${name}`);
-  if (name === 'audit') loadAudit();
-  if (name === 'ai') renderAi($('ai'), users);
-  if (name === 'storage') renderStorage($('storage'), { settings, onSettings: (s) => { settings = s; } }).catch(fail(t('Chargement impossible')));
-  if (name === 'system') renderSystem($('system')).catch(fail(t('Chargement impossible')));
-}
-for (const tb of TABS) {
-  $(`tab-${tb}`).onclick = () => selectTab(tb);
-  $(`tab-${tb}`).onkeydown = (e) => {
-    const i = TABS.indexOf(tb);
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      const n = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length];
-      selectTab(n); $(`tab-${n}`).focus();
-    }
-  };
-}
-
-// ---------- Choix des applications (toutes / sélection) ----------
-function appsChooser(name, all, selected = []) {
-  const allRadio = h('input', { type: 'radio', name, checked: all });
-  const someRadio = h('input', { type: 'radio', name, checked: !all });
-  const boxes = apps.map((a) => h('input', { type: 'checkbox', value: a.slug, checked: selected.includes(a.slug) }));
-  const list = h('div', { class: 'app-checks' }, apps.map((a, i) => h('label', { class: 'check' }, boxes[i], appTile(a, 'app-tile mini'), a.name)));
-  const sync = () => { list.hidden = allRadio.checked; };
-  allRadio.onchange = sync; someRadio.onchange = sync; sync();
-  return {
-    el: h('div', {}, h('label', { class: 'check' }, allRadio, t('Toutes les applications (y compris celles ajoutées plus tard)')),
-      h('label', { class: 'check' }, someRadio, t('Seulement celles-ci :')), list),
-    value: () => ({ allApps: allRadio.checked, apps: boxes.filter((b) => b.checked).map((b) => b.value) }),
-  };
 }
 const quotaInput = (bytes) => h('input', { type: 'number', min: 0, step: 0.5, placeholder: t('par défaut ({size})', { size: formatSize(settings?.default_quota ?? GIB) }),
   value: bytes == null ? '' : String(+(bytes / GIB).toFixed(2)) });
@@ -66,7 +30,16 @@ const quotaValue = (input) => (input.value === '' ? null : Math.round(Number(inp
 // ---------- Comptes ----------
 async function loadUsers() {
   users = await api('/api/admin/users');
-  $('users').replaceChildren(...users.map(userRow));
+  $('users')?.replaceChildren(...users.map(userRow));
+}
+async function renderUsers(el) {
+  users = await api('/api/admin/users');
+  el.append(
+    head(t('Comptes'), t('Créez des comptes (mot de passe provisoire à changer) et choisissez leurs applications.'),
+      h('button', { class: 'btn primary', type: 'button', onclick: newUser }, icon('plus'), t('Nouveau compte'))),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'table users stack' },
+      h('thead', {}, h('tr', {}, h('th', {}, t('Compte')), h('th', {}, t('Applications')), h('th', {}, t('Espace')), h('th', {}, t('Dernière connexion')), h('th', {}, h('span', { class: 'visually-hidden' }, t('Actions'))))),
+      h('tbody', { id: 'users' }, users.map(userRow)))));
 }
 function userRow(u) {
   const quota = u.quota ?? settings?.default_quota ?? GIB;
@@ -112,10 +85,9 @@ async function patch(u, body, ok) {
 }
 function showPassword(username, password) {
   const input = h('input', { type: 'text', value: password, readOnly: true });
-  const copy = h('button', { class: 'btn', type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(password); copy.textContent = t('Copié'); } catch { input.select(); } } }, t('Copier'));
   dialog({ title: t('Mot de passe provisoire'), body: h('div', { class: 'form' },
     h('p', {}, t('Transmettez ce mot de passe à {name}. Il devra le changer à sa première connexion. Il ne sera plus affiché.', { name: username })),
-    h('div', { class: 'temp-pass' }, input, copy)),
+    h('div', { class: 'temp-pass' }, input, copyButton(password, () => input.select(), 'btn'))),
   actions: [h('button', { class: 'btn primary', value: 'ok' }, t('J\'ai noté le mot de passe'))] });
   input.select();
 }
@@ -123,14 +95,14 @@ function newUser() {
   const username = h('input', { type: 'text', required: true, autocomplete: 'off', spellcheck: false, autocapitalize: 'none' });
   const role = h('select', {}, h('option', { value: 'user' }, t('Utilisateur')), h('option', { value: 'admin' }, t('Administrateur')));
   const quota = quotaInput(null);
-  const chooser = appsChooser('new-apps', true);
+  const chooser = appsChooser(apps, 'new-apps', true);
   const errEl = h('div', { class: 'error-text', role: 'alert' });
   const dlg = dialog({ title: t('Nouveau compte'), wide: true,
     body: h('div', { class: 'form' },
       h('div', { class: 'row' }, h('label', { class: 'field' }, t('Identifiant'), username, h('span', { class: 'hint' }, t('3 à 32 caractères : lettres, chiffres, . _ -'))),
         h('label', { class: 'field' }, t('Rôle'), role)),
-      h('fieldset', { class: 'card' }, h('legend', { class: 'visually-hidden' }, t('Applications')), h('h3', {}, t('Applications')), chooser.el),
-      h('label', { class: 'field' }, t('Quota (Gio)'), quota, h('span', { class: 'hint' }, t('Vide = quota par défaut des réglages. Les anciennes versions comptent.'))),
+      h('fieldset', { class: 'group' }, h('legend', {}, t('Applications')), chooser.el),
+      h('label', { class: 'field' }, t('Quota (Gio)'), quota, h('span', { class: 'hint' }, t('Vide = quota par défaut (Fichiers et partage). Les anciennes versions comptent.'))),
       h('p', { class: 'mut' }, t('Un mot de passe provisoire sera généré ; il faudra le changer à la première connexion.')), errEl),
     actions: [h('button', { class: 'btn', value: 'cancel', formnovalidate: true }, t('Annuler')), h('button', { class: 'btn primary', value: 'ok' }, t('Créer le compte'))] });
   dlg.querySelector('form').addEventListener('submit', async (e) => {
@@ -152,12 +124,12 @@ function editUser(u) {
   role.value = u.role;
   const quota = quotaInput(u.quota);
   const email = h('input', { type: 'email', value: u.email || '', maxlength: 200, autocomplete: 'off', spellcheck: false, autocapitalize: 'none' });
-  const chooser = appsChooser('edit-apps', u.allApps, u.apps);
+  const chooser = appsChooser(apps, 'edit-apps', u.allApps, u.apps);
   const errEl = h('div', { class: 'error-text', role: 'alert' });
   const dlg = dialog({ title: t('Modifier {name}', { name: u.username }), wide: true,
     body: h('div', { class: 'form' },
       h('label', { class: 'field' }, t('Rôle'), role, h('span', { class: 'hint' }, t('Un administrateur a toujours accès à toutes les applications.'))),
-      h('fieldset', { class: 'card' }, h('legend', { class: 'visually-hidden' }, t('Applications')), h('h3', {}, t('Applications')), chooser.el),
+      h('fieldset', { class: 'group' }, h('legend', {}, t('Applications')), chooser.el),
       h('label', { class: 'field' }, t('Quota (Gio)'), quota, h('span', { class: 'hint' }, t('Vide = quota par défaut.'))),
       h('label', { class: 'field' }, t('Adresse e-mail'), email,
         h('span', { class: 'hint' }, t('Facultative. Si Kosmy Board donne accès à Crafty à cette adresse, il reprend ce compte au lieu d\'en créer un autre.'))), errEl),
@@ -191,54 +163,37 @@ async function deleteUser(u) {
   catch (e) { fail(t('Suppression impossible'))(e); }
 }
 
-// ---------- Réglages ----------
-function switchRow(title, hint, checked) {
-  const input = h('input', { type: 'checkbox', role: 'switch', checked });
-  return { input, el: h('label', { class: 'switch-row' }, h('div', {}, h('strong', {}, title), h('div', { class: 'mut' }, hint)),
-    h('span', { class: 'switch' }, input, h('span')) ) };
-}
-function renderSettings() {
+// ---------- Inscription et invités ----------
+function renderAccess(el) {
   const s = settings;
-  const signup = switchRow(t('Inscription publique'), t('Toute personne qui atteint la page peut créer un compte (rôle utilisateur, toutes les applications).'), s.signup_open);
-  const guest = switchRow(t('Mode invité'), t('Bouton « Continuer en invité » : applications sans stockage, les enregistrements sont téléchargés.'), s.guest_enabled);
-  const guestApps = appsChooser('guest-apps', s.guest_apps === null, s.guest_apps || []);
-  const guestBox = h('div', {}, h('div', { class: 'mut' }, t('Applications ouvertes aux invités :')), guestApps.el);
-  const syncGuest = () => { guestBox.hidden = !guest.input.checked; };
-  guest.input.onchange = syncGuest; syncGuest();
-  const versions = h('input', { type: 'number', min: 1, max: 100, step: 1, value: String(s.max_versions), required: true });
-  const quota = h('input', { type: 'number', min: 0, step: 0.5, value: String(+(s.default_quota / GIB).toFixed(2)), required: true });
-  const maxSize = h('input', { type: 'number', min: 1, max: 512, step: 1, value: String(Math.round(s.max_file_size / MIB)), required: true });
-  const autosave = h('input', { type: 'number', min: 0, max: 3600, step: 5, value: String(s.autosave_seconds), required: true });
-  const trashDays = h('input', { type: 'number', min: 0, max: 365, step: 1, value: String(s.trash_days), required: true });
-  const ssoCreate = switchRow(t('Comptes créés par Dashy'), t("Une identité Dashy inconnue obtient un compte Crafty à sa première connexion (administrateur si elle l'est dans Dashy). Sinon, seuls les comptes déjà liés peuvent se connecter avec Dashy."), s.sso_create_accounts);
-  ssoCreate.el.hidden = !ssoEnabled;
-  const sharing = switchRow(t('Liens de partage'), t('Les comptes peuvent créer un lien public (avec expiration) vers un fichier. Désactiver coupe aussi les liens existants.'), s.sharing_enabled);
-  const errEl = h('div', { class: 'error-text', role: 'alert' });
-  const form = $('settings');
-  form.replaceChildren(
-    h('div', { class: 'card' }, h('h3', {}, t('Accès')), signup.el, guest.el, guestBox, sharing.el, ssoCreate.el),
-    h('div', { class: 'card' }, h('h3', {}, t('Fichiers')),
-      h('div', { class: 'row' },
-        h('label', { class: 'field' }, t('Versions conservées par fichier'), versions, h('span', { class: 'hint' }, t('Les plus anciennes sont effacées au prochain enregistrement.'))),
-        h('label', { class: 'field' }, t('Quota par défaut (Gio)'), quota, h('span', { class: 'hint' }, t('Par compte, versions comprises.'))),
-        h('label', { class: 'field' }, t('Taille max. d\'un fichier (Mio)'), maxSize, h('span', { class: 'hint' }, t('512 au plus (limite des applications).')))),
-      h('div', { class: 'row' },
-        h('label', { class: 'field' }, t('Sauvegarde automatique (secondes)'), autosave, h('span', { class: 'hint' },
-          t('Délai après une modification ; 0 = désactivée. Les sauvegardes automatiques successives mettent à jour une seule version ; seuls les « Enregistrer » ajoutent des versions.'))),
-        h('label', { class: 'field' }, t('Corbeille (jours)'), trashDays, h('span', { class: 'hint' }, t('Durée avant effacement définitif ; 0 = pas de corbeille (suppression immédiate). Compte dans le quota.'))))),
-    errEl, h('div', {}, h('button', { class: 'btn primary', type: 'submit' }, t('Enregistrer les réglages'))));
-  form.onsubmit = async (e) => {
-    e.preventDefault();
-    const g = guestApps.value();
-    try {
-      settings = await api('/api/admin/settings', { method: 'PATCH', body: {
-        signup_open: signup.input.checked, guest_enabled: guest.input.checked, guest_apps: g.allApps ? null : g.apps,
-        max_versions: Number(versions.value), default_quota: Math.round(Number(quota.value) * GIB), max_file_size: Math.round(Number(maxSize.value) * MIB), autosave_seconds: Number(autosave.value), trash_days: Number(trashDays.value), sharing_enabled: sharing.input.checked, sso_create_accounts: ssoCreate.input.checked } });
-      errEl.textContent = '';
-      toast({ title: t('Réglages enregistrés.') });
-      await loadUsers();
-    } catch (err) { errEl.textContent = err.message; }
-  };
+  const guestApps = appsChooser(apps, 'guest-apps', s.guest_apps === null, s.guest_apps || [],
+    (v) => inOrder(() => patchSettings({ guest_apps: v.allApps ? null : v.apps })).then(() => saved(), fail()));
+  const guestBox = h('div', { class: 'set-sub', hidden: !s.guest_enabled }, h('strong', {}, t('Applications ouvertes aux invités')), guestApps.el);
+  el.append(
+    head(t('Inscription et invités'), t('Qui peut entrer sans que vous ayez créé son compte.')),
+    panel(null, null,
+      switchRow(t('Inscription publique'), t('Toute personne qui atteint la page peut créer un compte (rôle utilisateur, toutes les applications).'), s.signup_open, (v) => patchSettings({ signup_open: v })),
+      switchRow(t('Mode invité'), t('Bouton « Continuer en invité » : applications sans stockage, les enregistrements sont téléchargés.'), s.guest_enabled, (v) => patchSettings({ guest_enabled: v }), (v) => { guestBox.hidden = !v; }),
+      guestBox));
+}
+
+// ---------- Fichiers et partage ----------
+function renderFiles(el) {
+  const s = settings;
+  el.append(
+    head(t('Fichiers et partage'), t('Ce que chaque compte peut stocker, ce qui est gardé, et ce qui peut sortir de Crafty.')),
+    panel(t('Espace'), null, numbersForm([
+      { key: 'default_quota', title: t('Quota par défaut'), hint: t('Par compte, anciennes versions et corbeille comprises. Un quota propre à un compte se règle dans Comptes.'), unit: t('Gio'), min: 0, step: 0.5,
+        value: +(s.default_quota / GIB).toFixed(2), parse: (v) => Math.round(Number(v) * GIB) },
+      { key: 'max_file_size', title: t('Taille maximale d\'un fichier'), hint: t('512 au plus (limite des applications).'), unit: t('Mio'), min: 1, max: 512, value: Math.round(s.max_file_size / MIB), parse: (v) => Math.round(Number(v) * MIB) },
+    ], patchSettings)),
+    panel(t('Versions et corbeille'), null, numbersForm([
+      { key: 'max_versions', title: t('Versions conservées par fichier'), hint: t('Les plus anciennes sont effacées au prochain enregistrement.'), unit: t('versions'), min: 1, max: 100, value: s.max_versions },
+      { key: 'autosave_seconds', title: t('Sauvegarde automatique'), hint: t('Délai après une modification (0 = désactivée). Les sauvegardes automatiques qui se suivent ne gardent qu\'une version.'), unit: t('secondes'), min: 0, max: 3600, step: 5, value: s.autosave_seconds },
+      { key: 'trash_days', title: t('Corbeille'), hint: t('Durée avant effacement définitif ; 0 = pas de corbeille (suppression immédiate).'), unit: t('jours'), min: 0, max: 365, value: s.trash_days },
+    ], patchSettings)),
+    panel(t('Partage'), null,
+      switchRow(t('Liens de partage'), t('Les comptes peuvent créer un lien public (avec expiration) vers un fichier. Désactiver coupe aussi les liens existants.'), s.sharing_enabled, (v) => patchSettings({ sharing_enabled: v }))));
 }
 
 // ---------- Journal ----------
@@ -253,27 +208,35 @@ const ACTIONS = { 'auth.login': t('Connexion'), 'auth.logout': t('Déconnexion')
   'auth.kosmy.unlink': t('Compte délié de Kosmy Board'), 'admin.kosmy': t('Réglages Kosmy Board modifiés'),
   'storage.create': t('Stockage externe ajouté'), 'storage.update': t('Stockage externe modifié'), 'storage.delete': t('Stockage externe retiré'),
   'admin.storage': t('Réglages Google Drive modifiés'), 'file.copy': t('Fichier copié') };
-async function loadAudit() {
-  try {
-    const rows = await api('/api/admin/audit?limit=200');
-    $('audit').replaceChildren(...rows.map((r) => h('tr', {},
-      h('td', { class: 'mut' }, formatDateTime(r.at)), h('td', {}, r.username ?? '—'), h('td', {}, ACTIONS[r.action] || r.action),
-      h('td', { class: 'wrap mut' }, r.target ?? ''), h('td', { class: 'wrap mut' }, r.detail ?? ''), h('td', { class: 'mut' }, r.ip ?? ''))));
-  } catch (e) { fail(t('Journal indisponible'))(e); }
+async function renderAudit(el) {
+  const rows = await api('/api/admin/audit?limit=200');
+  el.append(
+    head(t('Journal'), t('200 derniers événements : connexions, fichiers, administration.'), h('button', { class: 'btn', type: 'button', onclick: () => show('audit') }, icon('history'), t('Actualiser'))),
+    h('div', { class: 'table-wrap' }, h('table', { class: 'table compact' },
+      h('thead', {}, h('tr', {}, ...[t('Date'), t('Compte'), t('Action'), t('Cible'), t('Détail'), 'IP'].map((x) => h('th', {}, x)))),
+      h('tbody', { id: 'audit' }, rows.map((r) => h('tr', {},
+        h('td', { class: 'mut when' }, formatDateTime(r.at)), h('td', {}, r.username ?? '—'), h('td', { class: 'when' }, ACTIONS[r.action] || r.action),
+        h('td', { class: 'wrap mut' }, r.target ?? ''), h('td', { class: 'wrap mut' }, r.detail ?? ''), h('td', { class: 'mut' }, r.ip ?? '')))))));
 }
+
+// ---------- Sections ----------
+const show = sectionViewer($('panel'), {
+  users: renderUsers,
+  access: renderAccess,
+  files: renderFiles,
+  audit: renderAudit,
+  sso: (el) => renderSso(el, { settings, patchSettings }),
+  storage: (el) => renderStorage(el, { settings, patchSettings, refresh: () => show('storage') }),
+  ai: async (el) => { users = await api('/api/admin/users'); await renderAi(el, { users, refresh: () => show('ai') }); },
+  system: renderSystem,
+}, { wide: ['users', 'audit'] });
 
 async function main() {
   me = await api('/api/me');
   syncTheme(me);
   apps = me.apps;
   $('account').replaceWith(accountButton(me));
-  $('newUser').onclick = newUser;
-  $('refreshAudit').onclick = loadAudit;
   settings = await api('/api/admin/settings');
-  ssoEnabled = !!me.user.ssoDashy;
-  renderSettings();
-  await loadUsers();
-  const tab = location.hash.slice(1);
-  selectTab(TABS.includes(tab) ? tab : 'users');
+  settingsNav({ me, page: 'admin', show, aliases: { settings: 'access' } }); // #settings : ancienne section « Réglages »
 }
 main().catch((e) => { if (e.status !== 401) toast({ type: 'error', title: t('Chargement impossible'), detail: e.message }); });

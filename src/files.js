@@ -21,6 +21,8 @@ export function cleanName(name) {
   return n;
 }
 export const extOf = (name) => extname(name).slice(1).toLowerCase();
+// Nom comparé sans casse ni accents (« Été » et « ete »).
+export const fold = (s) => String(s ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 const err = (status, error) => Object.assign(new Error(error), { status, expose: true });
 
 export function createFiles({ db, dataDir, log, settings }) {
@@ -31,7 +33,12 @@ export function createFiles({ db, dataDir, log, settings }) {
   mkdirSync(tmpDir, { recursive: true });
   const blobPath = (vid) => join(blobDir, vid.slice(0, 2), vid);
 
+  db.function('fold', { deterministic: true }, fold);
+
   const q = {
+    searchFolders: db.prepare('SELECT * FROM folders WHERE user_id = ? AND deleted_at IS NULL AND instr(fold(name), ?) > 0 ORDER BY updated_at DESC LIMIT 50'),
+    searchFiles: db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM versions v WHERE v.file_id = f.id) versions
+      FROM files f WHERE f.user_id = ? AND f.deleted_at IS NULL AND instr(fold(f.name), ?) > 0 ORDER BY f.updated_at DESC LIMIT 50`),
     folder: db.prepare('SELECT * FROM folders WHERE id = ? AND user_id = ? AND deleted_at IS NULL'),
     folders: db.prepare("SELECT * FROM folders WHERE user_id = ? AND IFNULL(parent_id, '') = IFNULL(?, '') AND deleted_at IS NULL ORDER BY name COLLATE NOCASE"),
     file: db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM versions v WHERE v.file_id = f.id) versions
@@ -290,6 +297,19 @@ export function createFiles({ db, dataDir, log, settings }) {
         AND deleted_at IS NULL ORDER BY updated_at DESC LIMIT 50`).all(req.user.id, name).map(fileJson));
     }));
 
+    // Recherche de l'accueil : fichiers et dossiers du compte (tous les dossiers, hors corbeille) dont le nom contient le texte,
+    // sans tenir compte de la casse ni des accents ; les plus récents d'abord, 50 au plus de chaque.
+    app.get('/api/search', requireUser, wrap((req, res) => {
+      const text = fold(typeof req.query.q === 'string' ? req.query.q.trim() : '');
+      if (!text || text.length > 255) throw err(400, 'Recherche invalide.');
+      const favs = new Set(q.favorites.all(req.user.id).map((r) => `${r.kind}:${r.item_id}`));
+      const where = (parentId) => pathOf(req.user, parentId ? q.folder.get(parentId, req.user.id) : null).map((p) => p.name);
+      res.set('Cache-Control', 'no-store').json({
+        folders: q.searchFolders.all(req.user.id, text).map((x) => ({ ...folderJson(x), favorite: favs.has(`d:${x.id}`), in: where(x.parent_id) })),
+        files: q.searchFiles.all(req.user.id, text).map((x) => ({ ...fileJson(x), favorite: favs.has(`f:${x.id}`), in: where(x.folder_id) })),
+      });
+    }));
+
     app.post('/api/folders', requireUser, json, wrap((req, res) => {
       const parent = folderOf(req.user, req.body?.parentId);
       const name = cleanName(req.body?.name);
@@ -476,17 +496,20 @@ export function createFiles({ db, dataDir, log, settings }) {
       db.prepare(`DELETE FROM recents WHERE user_id = ? AND file_id NOT IN (SELECT file_id FROM recents WHERE user_id = ? ORDER BY opened_at DESC LIMIT 50)`).run(req.user.id, req.user.id);
       res.status(204).end();
     }));
-    // Accès rapide de l'accueil : derniers fichiers ouverts et favoris (hors corbeille).
+    // Accueil : derniers fichiers ouverts (?limit=, 12 par défaut, 50 au plus) et favoris (hors corbeille).
     app.get('/api/quick', requireUser, wrap((req, res) => {
-      const recents = db.prepare(`SELECT f.*, r.app open_app, r.opened_at FROM recents r JOIN files f ON f.id = r.file_id
-        WHERE r.user_id = ? AND f.deleted_at IS NULL ORDER BY r.opened_at DESC LIMIT 12`).all(req.user.id);
-      const favFiles = db.prepare(`SELECT f.*, fv.created_at fav_at FROM favorites fv JOIN files f ON f.id = fv.item_id
+      const limit = Math.min(Math.max(Math.trunc(Number(req.query.limit)) || 12, 1), 50);
+      const favs = new Set(q.favorites.all(req.user.id).filter((r) => r.kind === 'f').map((r) => r.item_id));
+      const recents = db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM versions v WHERE v.file_id = f.id) versions, r.app open_app, r.opened_at
+        FROM recents r JOIN files f ON f.id = r.file_id
+        WHERE r.user_id = ? AND f.deleted_at IS NULL ORDER BY r.opened_at DESC LIMIT ?`).all(req.user.id, limit);
+      const favFiles = db.prepare(`SELECT f.*, (SELECT COUNT(*) FROM versions v WHERE v.file_id = f.id) versions, fv.created_at fav_at FROM favorites fv JOIN files f ON f.id = fv.item_id
         WHERE fv.user_id = ? AND fv.kind = 'f' AND f.deleted_at IS NULL`).all(req.user.id);
       const favFolders = db.prepare(`SELECT d.*, fv.created_at fav_at FROM favorites fv JOIN folders d ON d.id = fv.item_id
         WHERE fv.user_id = ? AND fv.kind = 'd' AND d.deleted_at IS NULL`).all(req.user.id);
       res.set('Cache-Control', 'no-store').json({
-        recents: recents.map((f) => ({ ...fileJson(f), openedWith: f.open_app, openedAt: f.opened_at })),
-        favorites: [...favFolders.map((d) => ({ type: 'folder', ...folderJson(d), favAt: d.fav_at })), ...favFiles.map((f) => ({ type: 'file', ...fileJson(f), favAt: f.fav_at }))]
+        recents: recents.map((f) => ({ ...fileJson(f), favorite: favs.has(f.id), openedWith: f.open_app, openedAt: f.opened_at })),
+        favorites: [...favFolders.map((d) => ({ type: 'folder', ...folderJson(d), favorite: true, favAt: d.fav_at })), ...favFiles.map((f) => ({ type: 'file', ...fileJson(f), favorite: true, favAt: f.fav_at }))]
           .sort((a, b) => b.favAt - a.favAt),
       });
     }));

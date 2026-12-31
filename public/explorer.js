@@ -1,19 +1,22 @@
-// Accueil : applications + explorateur de fichiers (dossiers, import, glisser-déposer, clic droit, versions).
+// Accueil (applications, fichiers récents, recherche) et explorateur de fichiers (dossiers, favoris, récents, corbeille ;
+// import, glisser-déposer, clic droit, versions).
 import {
   api, h, icon, toast, openMenu, menuAt, closeMenus, dialog, confirmDialog, promptDialog, validName,
-  appTile, appColor, extOf, extColor, formatSize, formatDate, formatDateTime, accountButton, syncTheme,
+  appTile, extOf, extColor, formatSize, formatDate, formatDateTime, accountButton, syncTheme,
 } from '/ui.js';
 import { t, locale, translateDom } from '/i18n.js';
+import { mountShell, usageMeter } from '/shell.js';
 import { mountAgent } from '/agent.js';
 import { explorerTools } from '/explorer-agent.js';
-import { quickAccess, trashView, wantThumb, thumbUrl, shareDialog } from '/explorer-more.js';
-import { locationsBar, storagesDialog, storageNotice, listStorages } from '/storages.js';
+import { trashView, wantThumb, thumbUrl, shareDialog } from '/explorer-more.js';
+import { locationsBar, addStorageDialog, storageNotice, listStorages, storageLinks } from '/storages.js';
 
 const $ = (id) => document.getElementById(id);
 const SVGNS = 'http://www.w3.org/2000/svg';
+// place : vue affichée (« home », « files », « favorites », « recent », « trash ») ; storage : stockage externe du dossier ouvert.
 // sel : clés sélectionnées (« d:<id> » dossier, « f:<id> » fichier) ; anchor : point de départ de Maj+clic ;
 // checkMode : sélection faite par cases à cocher (la barre d'actions s'affiche dès un élément).
-const state = { me: null, apps: [], folder: null, path: [], folders: [], files: [], sel: new Set(), anchor: null, checkMode: false,
+const state = { me: null, apps: [], place: null, category: '', folder: null, path: [], folders: [], files: [], sel: new Set(), anchor: null, checkMode: false,
   view: localStorage.getItem('craft-view') || 'grid', sort: localStorage.getItem('craft-sort') || 'name', filter: '' };
 
 // ---------- Icônes de type ----------
@@ -73,104 +76,214 @@ const APP_CATEGORIES = [
   ['media', () => t('Audio et vidéo')],
   ['tools', () => t('Outils')],
 ];
+const categoryOf = (a) => (APP_CATEGORIES.some(([k]) => k === a.category) ? a.category : '');
+const categories = () => [...APP_CATEGORIES, ['', () => t('Autres')]].filter(([k]) => state.apps.some((a) => categoryOf(a) === k));
+const ALL = 'all';
 function renderApps() {
-  if (!state.apps.length) {
-    $('apps').replaceChildren(h('p', { class: 'mut' }, t('Aucune application ne vous est attribuée. Contactez l\'administrateur.')));
-    return;
+  const text = state.place === 'home' ? fold(state.filter) : '';
+  const order = categories().map(([k]) => k);
+  const list = state.apps.filter((a) => (text ? fold(a.name).includes(text) || fold(t(a.description)).includes(text) : state.category === ALL || categoryOf(a) === state.category))
+    .sort((a, b) => order.indexOf(categoryOf(a)) - order.indexOf(categoryOf(b)));
+  // Un seul genre (compte limité à quelques applications) : rien à filtrer.
+  $('catBtn').hidden = !!text || order.length < 2;
+  $('catBtn').replaceChildren(h('span', {}, state.category === ALL ? t('Toutes les catégories') : categories().find(([k]) => k === state.category)[1]()), icon('chevronDown'));
+  $('appsSection').hidden = !!text && !list.length;
+  $('apps').replaceChildren(...(state.apps.length ? list.map((a) => h('li', {},
+    h('a', { class: 'app-card', href: hostUrl(a.slug, state.me.guest ? {} : { folder: '' }), title: t(a.description) }, appTile(a), h('span', { class: 'name' }, a.name))))
+    : [h('li', { class: 'mut' }, t('Aucune application ne vous est attribuée. Contactez l\'administrateur.'))]));
+}
+function categoryMenu() {
+  const pick = (k) => () => { state.category = k; renderApps(); };
+  const item = (k, label) => ({ label, icon: state.category === k ? 'check' : h('span', { class: 'i' }), onClick: pick(k) });
+  openMenu([item(ALL, t('Toutes les catégories')), { separator: true }, ...categories().map(([k, label]) => item(k, label()))], menuAt($('catBtn')));
+}
+// Texte comparé sans casse ni accents (comme /api/search).
+const fold = (x) => String(x ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// ---------- Accueil : fichiers récents et recherche ----------
+const HOME_RECENTS = 5;
+function fileRow(kind, x, { sub = null, when = '', slug } = {}) {
+  const isFile = kind === 'f';
+  const row = h('button', { type: 'button', class: 'file-row', title: x.name, onclick: () => (isFile ? openFile(x, slug) : openFolder(x.id, { push: true })) },
+    h('span', { class: 'thumb' }, isFile && x.thumb ? h('img', { src: thumbUrl(x), alt: '', loading: 'lazy' }) : isFile ? docIcon(x.name) : folderIcon()),
+    h('span', { class: 'main' }, h('span', { class: 'name' }, x.name), sub ? h('span', { class: 'sub' }, sub) : null),
+    h('span', { class: 'when' }, when));
+  row.addEventListener('contextmenu', (e) => { e.preventDefault(); showItemMenu(kind, x, { x: e.clientX, y: e.clientY }); });
+  return h('li', {}, row);
+}
+// Application du dernier usage, si le compte y a encore droit.
+const lastSlug = (x) => (appBySlug(x.openedWith) ? x.openedWith : undefined);
+function renderRecents() {
+  const list = state.recents.slice(0, HOME_RECENTS);
+  $('recents').hidden = !!state.filter || !list.length;
+  $('recentList').replaceChildren(...list.map((x) => fileRow('f', x, { when: formatDate(x.openedAt), slug: lastSlug(x) })));
+}
+let searchTimer = null, searchSeq = 0;
+function homeSearch() {
+  const text = state.filter, my = ++searchSeq;
+  clearTimeout(searchTimer);
+  renderApps();
+  renderRecents();
+  if (!text || state.me.guest) { $('results').hidden = true; return; }
+  searchTimer = setTimeout(async () => {
+    let d;
+    try { d = await api(`/api/search?q=${encodeURIComponent(text)}`); } catch (e) { fail(t('Recherche impossible'))(e); return; }
+    if (my !== searchSeq || state.place !== 'home') return; // une frappe plus récente, ou une autre vue
+    const where = (x) => [t('Mes fichiers'), ...x.in].join(' › ');
+    const rows = [...d.folders.map((x) => fileRow('d', x, { sub: where(x) })), ...d.files.map((x) => fileRow('f', x, { sub: where(x), when: formatDate(x.updatedAt) }))];
+    $('resultList').replaceChildren(...(rows.length ? rows : [h('li', { class: 'none' }, t('Aucun fichier ni dossier ne contient « {text} ».', { text }))]));
+    $('results').hidden = false;
+  }, 180);
+}
+async function showHome({ push = false } = {}) {
+  const my = enterPlace('home', '/', push);
+  renderApps();
+  if (state.me.guest) return;
+  const [quick, root] = await Promise.all([api(`/api/quick?limit=${HOME_RECENTS}`), api('/api/fs?folder=root')]);
+  if (my !== navSeq) return;
+  state.recents = quick.recents;
+  state.trash = root.trash;
+  renderSide(root.usage);
+  renderRecents();
+  if (state.filter) homeSearch();
+}
+
+// ---------- Navigation entre les vues ----------
+// Chaque vue a son adresse : / · /?folder=<id ou root> · /?favorites=1 · /?recent=1 · /?trash=1.
+let trash = null, navSeq = 0;
+// Passe à une vue : adresse, barre latérale, recherche. Renvoie un numéro : une réponse arrivée après un autre changement
+// de vue est ignorée. Une vue déjà affichée (rechargement après une action) garde sa recherche et sa sélection.
+function enterPlace(place, url, push) {
+  const same = state.url === url;
+  if (push && !same) history.pushState(null, '', url); else if (location.pathname + location.search !== url) history.replaceState(null, '', url);
+  state.url = url;
+  if (!same) {
+    $('search').value = state.filter = '';
+    state.sel = new Set(); state.anchor = null; state.checkMode = false;
+    if (push) scrollTo(0, 0);
   }
-  const known = new Set(APP_CATEGORIES.map(([k]) => k));
-  const groups = [...APP_CATEGORIES, ['', () => t('Autres')]]
-    .map(([key, label]) => [label, state.apps.filter((a) => (known.has(a.category) ? a.category : '') === key)])
-    .filter(([, list]) => list.length);
-  let i = 0;
-  $('apps').replaceChildren(...groups.map(([label, list]) => {
-    const head = h('h2', { class: 'app-group-h' }, label());
-    const ul = h('ul', { class: 'apps-row' }, list.map((a) => {
-      const card = h('a', { class: 'app-card', href: hostUrl(a.slug, state.me.guest ? {} : { folder: state.folder?.id || '' }) },
-        appTile(a), h('div', { class: 'app-txt' }, h('div', { class: 'name' }, a.name), h('div', { class: 'desc' }, t(a.description))));
-      card.style.setProperty('--app', appColor(a.slug)); // halo au survol
-      const li = h('li', {}, card);
-      li.style.setProperty('--i', i++); // apparition décalée, continue d'un groupe à l'autre
-      return li;
-    }));
-    // Un seul groupe : pas d'intertitre (compte limité à quelques applications du même genre).
-    return h('div', { class: 'app-group' }, groups.length > 1 ? head : null, ul);
-  }));
+  state.place = place;
+  if (place !== 'files') Object.assign(state, { storage: null, folder: null, path: [] });
+  if (place === 'home') { document.title = `${t('Accueil')} · Crafty`; Object.assign(state, { folders: [], files: [] }); $('items').replaceChildren(); paintSelection(); }
+  $('homeView').hidden = place !== 'home';
+  $('filesSection').hidden = place === 'home';
+  $('filesSection').dataset.place = place;
+  $('searchBox').hidden = place === 'trash';
+  $('search').placeholder = place === 'home' ? t('Rechercher…') : place === 'files' ? t('Rechercher dans ce dossier') : t('Rechercher dans cette liste');
+  markNav();
+  return ++navSeq;
 }
-
-// Apparition des éléments d'un dossier qu'on vient d'ouvrir (pas à chaque tri ou frappe dans la recherche).
-function enter(el) {
-  el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');
-  clearTimeout(enter.t); enter.t = setTimeout(() => el.classList.remove('enter'), 1200);
+// Affiche la vue que désigne l'adresse (arrivée sur la page, boutons Précédent et Suivant).
+function route() {
+  const qs = new URLSearchParams(location.search);
+  if (qs.has('trash')) return showTrash();
+  if (qs.has('favorites')) return showList('favorites');
+  if (qs.has('recent')) return showList('recent');
+  if (qs.has('folder')) return openFolder(qs.get('folder'));
+  return showHome();
 }
+const places = { home: showHome, files: (o) => openFolder(null, o), favorites: (o) => showList('favorites', o), recent: (o) => showList('recent', o), trash: showTrash };
+// Relit la vue affichée après une action.
+function reload() { return state.place === 'files' ? openFolder(state.folder?.id ?? null) : places[state.place](); }
 
-// ---------- Chargement d'un dossier ----------
-let quick = null, trash = null, quickTimer = null;
-async function load(folderId = state.folder?.id ?? null, { push = false } = {}) {
-  const data = await api(`/api/fs?folder=${encodeURIComponent(folderId || 'root')}`);
-  Object.assign(state, { folder: data.folder, path: data.path, folders: data.folders, files: data.files, trash: data.trash, inTrash: false, storage: data.storage || null });
-  renderLocations();
+async function openFolder(folderId, { push = false } = {}) {
+  const id = folderId && folderId !== 'root' ? folderId : null;
+  const my = enterPlace('files', `/?folder=${encodeURIComponent(id || 'root')}`, push);
+  const data = await api(`/api/fs?folder=${encodeURIComponent(id || 'root')}`);
+  if (my !== navSeq) return;
+  Object.assign(state, { folder: data.folder, path: data.path, folders: data.folders, files: data.files, storage: data.storage || null });
+  if (data.trash) state.trash = data.trash;
   $('newFolder').disabled = $('upload').disabled = !!state.storage?.readOnly;
   $('uploadBtn').classList.toggle('disabled', !!state.storage?.readOnly);
-  $('filesSection').classList.remove('in-trash');
-  renderTrashBtn();
-  for (const k of state.sel) if (!findItem(k)) state.sel.delete(k);
-  if (state.anchor && !findItem(state.anchor)) state.anchor = null;
-  if (state.storage) storageUsage(state.storage.id); else renderUsage(data.usage);
+  keepSelection();
+  if (state.storage) { storageUsage(state.storage.id); if (!state.navTrash) navTrash(); } else renderSide(data.usage);
+  markNav();
   renderCrumbs();
   render();
-  enter($('items'));
-  const url = data.folder ? `/?folder=${data.folder.id}` : '/';
-  if (push) history.pushState({ folder: data.folder?.id ?? null }, '', url);
-  else history.replaceState({ folder: data.folder?.id ?? null }, '', url);
   document.title = `${data.folder ? data.folder.name : t('Mes fichiers')} · Crafty`;
+}
+// Favoris et fichiers récents : mêmes éléments, menus et sélection qu'un dossier, venus de tous les dossiers.
+async function showList(place, { push = false } = {}) {
+  const my = enterPlace(place, place === 'recent' ? '/?recent=1' : '/?favorites=1', push);
+  const [quick, root] = await Promise.all([api('/api/quick?limit=50'), api('/api/fs?folder=root')]);
+  if (my !== navSeq) return;
+  const favs = quick.favorites;
+  Object.assign(state, place === 'recent' ? { folders: [], files: quick.recents }
+    : { folders: favs.filter((x) => x.type === 'folder'), files: favs.filter((x) => x.type === 'file') });
+  state.trash = root.trash;
+  keepSelection();
+  renderSide(root.usage);
+  const title = place === 'recent' ? t('Fichiers récents') : t('Favoris');
+  $('crumbs').replaceChildren(h('button', { type: 'button', 'aria-current': 'location' }, title));
+  $('h-files').textContent = title;
+  render();
+  document.title = `${title} · Crafty`;
+}
+function keepSelection() {
+  for (const k of state.sel) if (!findItem(k)) state.sel.delete(k);
+  if (state.anchor && !findItem(state.anchor)) state.anchor = null;
 }
 const findItem = (key) => {
   const [kind, id] = key.split(':');
   return kind === 'd' ? state.folders.find((f) => f.id === id) : state.files.find((f) => f.id === id);
 };
-function renderUsage(u) {
-  if (!u) return;
-  const ratio = u.quota ? Math.min(1, u.used / u.quota) : 0;
-  const bar = h('div', { class: `meter${ratio > .95 ? ' full' : ''}`, role: 'meter', 'aria-valuemin': 0, 'aria-valuemax': u.quota, 'aria-valuenow': u.used,
-    'aria-label': t('Espace utilisé') }, h('span'));
-  bar.firstChild.style.width = `${(ratio * 100).toFixed(1)}%`;
-  $('usage').replaceChildren(h('span', {}, t('{used} sur {quota}', { used: formatSize(u.used), quota: formatSize(u.quota) })), bar);
-  $('usage').hidden = false;
+// ---------- Barre latérale ----------
+function renderSide(usage) {
+  if (usage) { $('usage').replaceChildren(...usageMeter(usage)); $('usage').hidden = false; }
+  // Un stockage externe n'a pas de corbeille Crafty (state.trash à 0) : le menu garde celle du compte.
+  if (!state.storage) state.navTrash = state.trash;
+  const tr = state.navTrash || state.trash || { days: 0, count: 0 };
+  $('trashBtn').hidden = !tr.days && !tr.count;
+  $('trashBtn').querySelector('.count')?.remove();
+  if (tr.count) $('trashBtn').append(h('span', { class: 'count' }, String(tr.count)));
+}
+function markNav() {
+  const sid = state.place === 'files' ? state.storage?.id ?? null : null;
+  for (const a of document.querySelectorAll('#sidebar .side-link[data-place], #sidebar .side-link[data-storage]')) {
+    const on = a.dataset.storage ? a.dataset.storage === String(sid) : sid === null && a.dataset.place === (state.place === 'recent' ? 'home' : state.place);
+    if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  }
 }
 // Jauge d'un stockage externe : son propre espace (s'il le donne), sinon rien.
 async function storageUsage(sid) {
-  try { const u = await api(`/api/storages/${sid}/usage`); if (state.storage?.id !== sid) return;
-    if (u.used != null && u.total) renderUsage({ used: u.used, quota: u.total }); else $('usage').hidden = true; } catch { $('usage').hidden = true; }
+  let u = null;
+  try { u = await api(`/api/storages/${sid}/usage`); } catch {}
+  if (state.storage?.id !== sid) return;
+  if (u?.used != null && u.total) renderSide({ used: u.used, quota: u.total }); else $('usage').hidden = true;
 }
-// Emplacements : Mes fichiers et les stockages externes du compte (storages.js).
-const goTo = (id) => load(id, { push: true }).catch((e) => toast({ type: 'error', title: t('Emplacement inaccessible'), detail: e.message }));
-const manageStorages = () => storagesDialog({ me: state.me, onChange: renderLocations, onOpen: (s) => goTo(s.rootId) });
-async function renderLocations() {
-  const bar = await locationsBar({ current: state.storage?.id ?? null, onGo: goTo, onManage: manageStorages });
-  const el = $('locations');
-  el.hidden = !bar;
-  el.replaceChildren(...(bar ? [bar] : []));
+// Stockages externes du compte, et « Ajouter un stockage » (gestion : Paramètres › Stockages externes).
+async function renderStorages() {
+  const links = await storageLinks({
+    onOpen: (s) => goTo(s.rootId),
+    onAdd: () => addStorageDialog({ me: state.me, changed: async () => { await listStorages(true); await renderStorages(); } }),
+  });
+  $('storageNav').hidden = !links.length;
+  $('storageNav').replaceChildren(...links);
+  markNav();
 }
-function renderTrashBtn() {
-  const tr = state.trash || { days: 0, count: 0 };
-  $('trashBtn').hidden = !tr.days && !tr.count;
-  $('trashBtn').replaceChildren(icon('trash'), h('span', {}, t('Corbeille')), tr.count ? h('span', { class: 'count' }, String(tr.count)) : '');
-  $('trashBtn').setAttribute('aria-pressed', String(!!state.inTrash));
-}
-// Corbeille : à la place du dossier (URL /?trash=1).
+const goTo = (id) => openFolder(id, { push: true }).catch((e) => toast({ type: 'error', title: t('Emplacement inaccessible'), detail: e.message }));
+// Corbeille : à la place du dossier.
 async function showTrash({ push = false } = {}) {
-  state.inTrash = true; state.sel = new Set(); paintSelection();
-  $('filesSection').classList.add('in-trash');
-  const nav = $('crumbs');
-  nav.replaceChildren(h('button', { type: 'button', onclick: () => load(null, { push: true }) }, t('Mes fichiers')), icon('chevron', 'sep'),
-    h('button', { type: 'button', 'aria-current': 'location' }, t('Corbeille')));
-  $('listHead').hidden = true;
-  $('lassoHint').hidden = true; // pas de lasso dans la corbeille
-  renderTrashBtn();
-  if (push) history.pushState({ trash: true }, '', '/?trash=1'); else history.replaceState({ trash: true }, '', '/?trash=1');
+  const my = enterPlace('trash', '/?trash=1', push);
+  Object.assign(state, { folders: [], files: [] });
+  $('crumbs').replaceChildren(h('button', { type: 'button', 'aria-current': 'location' }, t('Corbeille')));
+  $('h-files').textContent = t('Corbeille');
+  $('listHead').hidden = $('searchAll').hidden = $('lassoHint').hidden = true; // pas de sélection dans la corbeille
   document.title = `${t('Corbeille')} · Crafty`;
-  await trash.render();
+  paintSelection();
+  await trash.render(() => my === navSeq);
+  if (my !== navSeq) return;
+  await refreshSide();
+}
+// Page ouverte directement sur un stockage : la corbeille du compte n'est pas encore connue.
+async function navTrash() {
+  try { state.navTrash = (await api('/api/fs?folder=root')).trash; renderSide(); } catch {}
+}
+async function refreshSide() {
+  const d = await api('/api/fs?folder=root');
+  state.navTrash = d.trash;
+  if (!state.storage) state.trash = d.trash;
+  renderSide(state.storage ? null : d.usage);
 }
 function renderCrumbs() {
   const parts = state.storage ? state.path : [{ id: null, name: t('Mes fichiers') }, ...state.path];
@@ -178,39 +291,48 @@ function renderCrumbs() {
   nav.replaceChildren();
   parts.forEach((p, i) => {
     if (i) nav.append(icon('chevron', 'sep'));
-    const b = h('button', { type: 'button', 'aria-current': i === parts.length - 1 ? 'location' : null, onclick: () => load(p.id, { push: true }) }, p.name);
+    const b = h('button', { type: 'button', 'aria-current': i === parts.length - 1 ? 'location' : null, onclick: () => openFolder(p.id, { push: true }) }, p.name);
     dropTarget(b, p.id);
     nav.append(b);
   });
+  $('h-files').textContent = parts.at(-1)?.name || t('Mes fichiers');
 }
 
 // ---------- Rendu des éléments ----------
 function sorted(list, isFolder) {
-  const by = state.sort, f = state.filter.toLowerCase();
-  const out = list.filter((x) => !f || x.name.toLowerCase().includes(f));
+  const by = state.sort, f = fold(state.filter);
+  const out = list.filter((x) => !f || fold(x.name).includes(f));
+  if (state.place === 'recent') return out; // dernier ouvert d'abord (ordre du serveur)
   out.sort((a, b) => by === 'date' ? b.updatedAt - a.updatedAt : by === 'size' && !isFolder ? b.size - a.size
     : a.name.localeCompare(b.name, locale, { numeric: true, sensitivity: 'base' }));
   return out;
 }
 function render() {
-  $('lassoHint').hidden = true;
-  if (state.inTrash) return trash.render();
+  if (state.place === 'home') return homeSearch();
+  if (state.place === 'trash') return;
   const items = $('items');
   items.className = `items ${state.view}`;
   $('listHead').hidden = state.view !== 'list';
   $('viewGrid').setAttribute('aria-pressed', String(state.view === 'grid'));
   $('viewList').setAttribute('aria-pressed', String(state.view === 'list'));
-  const folders = sorted(state.folders, true), files = sorted(state.files, false);
+  const folders = sorted(state.folders, true), files = sorted(state.files, false), n = folders.length + files.length;
   items.replaceChildren(...folders.map((f) => itemEl('d', f)), ...files.map((f) => itemEl('f', f)));
-  [...items.children].forEach((el, i) => el.style.setProperty('--i', Math.min(i, 24)));
   paintSelection();
-  $('empty').hidden = folders.length + files.length > 0;
+  $('listHead').hidden ||= !n;
   let lassoKnown = false;
   try { lassoKnown = !!localStorage.getItem('craft-lasso-known'); } catch {}
-  $('lassoHint').hidden = lassoKnown || folders.length + files.length < 2;
-  if (state.filter && !(folders.length + files.length)) $('empty').querySelector('strong').textContent = t('Aucun résultat dans ce dossier.');
-  else $('empty').querySelector('strong').textContent = t('Ce dossier est vide.');
-  $('empty').querySelector('.mut').textContent = t('Glissez des fichiers ici, ou utilisez « Importer ».'); // la corbeille le remplace
+  $('lassoHint').hidden = lassoKnown || n < 2;
+  const [title, text] = state.filter ? [state.place === 'files' ? t('Aucun résultat dans ce dossier.') : t('Aucun résultat dans cette liste.'), '']
+    : state.place === 'favorites' ? [t('Pas encore de favori.'), t('Clic droit sur un fichier ou un dossier, puis « Ajouter aux favoris ».')]
+      : state.place === 'recent' ? [t('Aucun fichier récent.'), t('Les fichiers ouverts dans une application apparaîtront ici.')]
+        : [t('Ce dossier est vide.'), state.storage?.readOnly ? t('Ce stockage est en lecture seule.') : t('Glissez des fichiers ici, ou utilisez « Importer ».')];
+  showEmpty(!n, title, text, !!state.filter && !state.storage);
+}
+function showEmpty(on, title = '', text = '', everywhere = false) {
+  $('empty').hidden = !on;
+  $('empty').querySelector('strong').textContent = title;
+  $('empty').querySelector('.mut').textContent = text;
+  $('searchAll').hidden = !everywhere;
 }
 function itemEl(kind, x) {
   const key = `${kind}:${x.id}`;
@@ -241,10 +363,10 @@ function itemEl(kind, x) {
     else selectOnly(key);
     el.focus({ preventScroll: true });
   });
-  el.addEventListener('dblclick', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; isFile ? openFile(x) : load(x.id, { push: true }); });
+  el.addEventListener('dblclick', (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; isFile ? openItem(x) : openFolder(x.id, { push: true }); });
   el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); contextFor(key, kind, x, { x: e.clientX, y: e.clientY }); });
   el.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') { e.preventDefault(); isFile ? openFile(x) : load(x.id, { push: true }); }
+    if (e.key === 'Enter') { e.preventDefault(); isFile ? openItem(x) : openFolder(x.id, { push: true }); }
     else if (e.key === 'F2') { e.preventDefault(); rename(kind, x); }
     else if (e.key === 'Delete') { e.preventDefault(); state.sel.size > 1 && state.sel.has(key) ? removeMany(selectedItems()) : remove(kind, x); }
     else if (e.key === ' ') { e.preventDefault(); state.checkMode = true; toggle(key); }
@@ -264,13 +386,16 @@ function itemEl(kind, x) {
   });
   if (!isFile) dropTarget(el, x.id);
   // Miniature d'une image, faite quand l'élément devient visible.
-  if (isFile && !x.thumb && !x.external) wantThumb(el, x, (v) => { x.thumb = v; clearTimeout(quickTimer); quickTimer = setTimeout(() => quick?.refresh(), 800); const th = el.querySelector('.thumb'); th.classList.add('has-img'); th.firstChild.replaceWith(h('img', { src: thumbUrl(x), alt: '', loading: 'lazy', draggable: 'false' })); });
+  if (isFile && !x.thumb && !x.external) wantThumb(el, x, (v) => { x.thumb = v; const th = el.querySelector('.thumb'); th.classList.add('has-img'); th.firstChild.replaceWith(h('img', { src: thumbUrl(x), alt: '', loading: 'lazy', draggable: 'false' })); });
   return el;
 }
+// Fichiers récents : rouvert dans l'application de la dernière fois, pas dans celle par défaut.
+const openItem = (x) => openFile(x, (state.place === 'recent' && lastSlug(x)) || defaultApp(x)?.slug);
 async function toggleFavorite(kind, x) {
   try {
     await api('/api/favorites', { method: 'PUT', body: { type: kind === 'd' ? 'folder' : 'file', id: x.id, on: !x.favorite } });
-    x.favorite = !x.favorite; render(); quick?.refresh();
+    x.favorite = !x.favorite;
+    if (state.place === 'favorites') await reload(); else render();
   } catch (e) { fail(t('Favori non enregistré'))(e); }
 }
 function moveFocus(el, key, extend = false) {
@@ -346,8 +471,8 @@ function showSelectionMenu(at) {
 }
 
 // Sélection au lasso (comme sur le bureau) : glisser depuis n'importe quel endroit vide de la page (marges, sous les
-// fichiers, entre les cartes), pas seulement depuis la zone des fichiers. Ctrl ou Maj : ajoute à la sélection.
-const NOT_EMPTY = '.item, button, input, select, textarea, a, label, [role=tab], .list-head, .app-card, .q-card, dialog, .sel-bar, .menu, #toasts, aside.agent, .guest, .topbar, .quick';
+// fichiers), pas seulement depuis la zone des fichiers. Ctrl ou Maj : ajoute à la sélection.
+const NOT_EMPTY = '.item, button, input, select, textarea, a, label, .list-head, dialog, .sel-bar, .menu, #toasts, aside.agent, .sidebar, .scrim, .topbar';
 const isEmptySpot = (t) => !t.closest(NOT_EMPTY);
 function installLasso(area) {
   let drag = null, justDragged = false;
@@ -372,7 +497,7 @@ function installLasso(area) {
     drag.raf = requestAnimationFrame(autoscroll);
   };
   area.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || e.pointerType === 'touch' || !isEmptySpot(e.target) || !$('items').children.length) return;
+    if (e.button !== 0 || e.pointerType === 'touch' || !isEmptySpot(e.target) || state.place === 'trash' || !$('items').children.length) return;
     const start = { x: e.clientX + scrollX, y: e.clientY + scrollY };
     drag = { start, cur: start, clientX: e.clientX, clientY: e.clientY, active: false, box: null,
       base: e.ctrlKey || e.metaKey || e.shiftKey ? new Set(state.sel) : new Set() };
@@ -411,11 +536,19 @@ function installLasso(area) {
 }
 
 // ---------- Menus ----------
+// Hors d'un dossier (récents, favoris, recherche) : aller là où l'élément est rangé.
+const reveal = (key, parentId) => (state.place === 'files' ? null : { label: t('Afficher dans son dossier'), icon: 'folder', onClick: async () => {
+  await goTo(parentId ?? null);
+  if (state.place !== 'files' || !findItem(key)) return;
+  selectOnly(key);
+  document.querySelector(`.item[data-key="${CSS.escape(key)}"]`)?.scrollIntoView({ block: 'nearest' });
+} });
 function showItemMenu(kind, x, at) {
   const ro = !!state.storage?.readOnly, external = !!x.external;
   if (kind === 'd') {
     return openMenu([
-      { label: t('Ouvrir'), icon: 'open', onClick: () => load(x.id, { push: true }) },
+      { label: t('Ouvrir'), icon: 'open', onClick: () => openFolder(x.id, { push: true }) },
+      reveal(`d:${x.id}`, x.parentId),
       external ? null : { label: x.favorite ? t('Retirer des favoris') : t('Ajouter aux favoris'), icon: 'star', onClick: () => toggleFavorite(kind, x) },
       ro ? null : { separator: true },
       ro ? null : { label: t('Renommer'), icon: 'edit', hint: 'F2', onClick: () => rename(kind, x) },
@@ -439,6 +572,7 @@ function showItemMenu(kind, x, at) {
       importers.length ? { heading: t('Convertir avec') } : null,
       ...importers.map(withApp),
     ] } : null,
+    reveal(`f:${x.id}`, x.folderId),
     { separator: true },
     { label: t('Télécharger'), icon: 'download', onClick: () => downloadFile(x) },
     external ? null : { label: t('Partager…'), icon: 'share', onClick: () => shareDialog(x) },
@@ -452,10 +586,12 @@ function showItemMenu(kind, x, at) {
   ], at);
 }
 function showAreaMenu(at) {
+  if (state.place === 'trash') return;
+  const add = canUpload();
   openMenu([
-    { label: t('Nouveau dossier'), icon: 'folderPlus', onClick: newFolder },
-    { label: t('Importer des fichiers…'), icon: 'upload', onClick: () => $('upload').click() },
-    { separator: true },
+    add && { label: t('Nouveau dossier'), icon: 'folderPlus', onClick: newFolder },
+    add && { label: t('Importer des fichiers…'), icon: 'upload', onClick: () => $('upload').click() },
+    add && { separator: true },
     { label: state.view === 'grid' ? t('Affichage en liste') : t('Affichage en grille'), icon: state.view === 'grid' ? 'list' : 'grid', onClick: () => setView(state.view === 'grid' ? 'list' : 'grid') },
   ], at);
 }
@@ -465,7 +601,7 @@ const fail = (title) => (e) => toast({ type: 'error', title, detail: e.message }
 async function newFolder() {
   const name = await promptDialog({ title: t('Nouveau dossier'), label: t('Nom du dossier'), value: t('Nouveau dossier'), confirm: t('Créer'), validate: validName });
   if (!name) return;
-  try { const f = await api('/api/folders', { method: 'POST', body: { parentId: state.folder?.id ?? null, name } }); await load(); selectOnly(`d:${f.id}`); }
+  try { const f = await api('/api/folders', { method: 'POST', body: { parentId: state.folder?.id ?? null, name } }); await reload(); selectOnly(`d:${f.id}`); }
   catch (e) { fail(t('Impossible de créer le dossier'))(e); }
 }
 async function rename(kind, x) {
@@ -474,7 +610,7 @@ async function rename(kind, x) {
   if (!name || name === x.name) return;
   if (kind === 'f' && extOf(name) !== extOf(x.name) && !(await confirmDialog({ title: t('Changer l\'extension ?'),
     message: t('« .{old} » deviendra « .{next} ». Le fichier risque de ne plus s\'ouvrir dans la bonne application.', { old: extOf(x.name), next: extOf(name) || t('aucune') }), confirm: t('Changer') }))) return;
-  try { await api(`/api/${kind === 'd' ? 'folders' : 'files'}/${x.id}`, { method: 'PATCH', body: { name } }); await load(); }
+  try { await api(`/api/${kind === 'd' ? 'folders' : 'files'}/${x.id}`, { method: 'PATCH', body: { name } }); await reload(); }
   catch (e) { fail(t('Impossible de renommer'))(e); }
 }
 const remove = (kind, x) => deleteItems([{ kind, x }]);
@@ -496,12 +632,11 @@ async function deleteItems(items) {
     try { await api(`/api/${kind === 'd' ? 'folders' : 'files'}/${x.id}`, { method: 'DELETE' }); done.push({ type: kind === 'd' ? 'folder' : 'file', id: x.id, name: x.name }); state.sel.delete(`${kind}:${x.id}`); }
     catch (e) { if (e.status !== 404) errors.push(t('{name} : {error}', { name: x.name, error: e.message })); } // 404 : déjà parti avec un dossier supprimé
   }
-  await load();
-  quick?.refresh();
+  await reload();
   if (done.length) {
     const one = done.length === 1, vars = { name: done[0].name, n: done.length };
     toast(toTrash ? { title: one ? t('« {name} » placé dans la corbeille.', vars) : t('{n} éléments placés dans la corbeille.', vars), timeout: 8000,
-      actions: [{ label: t('Annuler'), onClick: async () => { try { await api('/api/trash/restore', { method: 'POST', body: { items: done } }); await load(); quick?.refresh(); } catch (e) { fail(t('Impossible de restaurer'))(e); } } }] }
+      actions: [{ label: t('Annuler'), onClick: async () => { try { await api('/api/trash/restore', { method: 'POST', body: { items: done } }); await reload(); } catch (e) { fail(t('Impossible de restaurer'))(e); } } }] }
       : { title: one ? t('« {name} » supprimé.', vars) : t('{n} éléments supprimés.', vars) });
   }
   for (const e of errors) toast({ type: 'error', title: t('Impossible de supprimer'), detail: e });
@@ -514,7 +649,7 @@ async function moveItems(list, targetId) {
     try { await api(`/api/${it.kind === 'd' ? 'folders' : 'files'}/${it.id}`, { method: 'PATCH', body: it.kind === 'd' ? { parentId: targetId } : { folderId: targetId } }); }
     catch (e) { errors.push(t('{name} : {error}', { name: it.name || findItem(`${it.kind}:${it.id}`)?.name || it.id, error: e.message })); }
   }
-  await load();
+  await reload();
   if (todo.length > 1 && todo.length > errors.length) { const n = todo.length - errors.length; toast({ title: n > 1 ? t('{n} éléments déplacés.', { n }) : t('{n} élément déplacé.', { n }) }); }
   for (const e of errors) toast({ type: 'error', title: t('Impossible de déplacer'), detail: e });
 }
@@ -537,7 +672,7 @@ async function copyItems(items, targetId) {
   tst.close();
   if (ok) toast({ title: ok > 1 ? t('{n} fichiers copiés.', { n: ok }) : t('{n} fichier copié.', { n: ok }) });
   for (const e of errors) toast({ type: 'error', title: t('Copie impossible'), detail: e });
-  await load();
+  await reload();
 }
 function moveDialog(items, { copy = false } = {}) {
   let cur = null;
@@ -578,7 +713,7 @@ async function versionsDialog(file) {
         h('span', { class: 'v-meta' }, `${formatDateTime(v.createdAt)} · ${formatSize(v.size)}${v.app ? ` · ${appBySlug(v.app)?.name || v.app}` : ''}`)),
       h('button', { class: 'btn sm', type: 'button', onclick: () => downloadFile(file, v.id) }, icon('download'), t('Télécharger')),
       v.current ? null : h('button', { class: 'btn sm', type: 'button', onclick: async () => {
-        try { await api(`/api/files/${file.id}/versions/${v.id}/restore`, { method: 'POST' }); toast({ title: t('Version {n} restaurée', { n: v.n }), detail: t('Elle devient la version actuelle ; l\'historique est conservé.') }); await fill(); await load(); }
+        try { await api(`/api/files/${file.id}/versions/${v.id}/restore`, { method: 'POST' }); toast({ title: t('Version {n} restaurée', { n: v.n }), detail: t('Elle devient la version actuelle ; l\'historique est conservé.') }); await fill(); await reload(); }
         catch (e) { fail(t('Restauration impossible'))(e); }
       } }, icon('history'), t('Restaurer')))));
   };
@@ -599,6 +734,8 @@ function uploadOne(file, folderId, onProgress) {
     x.send(file);
   });
 }
+// Import possible : dans un dossier où l'on peut écrire, ou depuis l'accueil (à la racine de Mes fichiers).
+const canUpload = () => !state.me.guest && (state.place === 'home' || (state.place === 'files' && !state.storage?.readOnly));
 async function upload(fileList, folderId = state.folder?.id ?? null) {
   const files = [...fileList].filter((f) => f.size > 0 || f.type);
   if (!files.length) return;
@@ -613,12 +750,12 @@ async function upload(fileList, folderId = state.folder?.id ?? null) {
   tst.close();
   if (ok) toast({ title: ok > 1 ? t('{n} fichiers importés.', { n: ok }) : t('{n} fichier importé.', { n: ok }) });
   for (const e of errors) toast({ type: 'error', title: t('Import impossible'), detail: e });
-  await load();
+  if (ok && state.place === 'home') await openFolder(folderId, { push: true }); else await reload(); // depuis l'accueil : montrer où il est
 }
-function dropTarget(el, folderId) {
+function dropTarget(el, folderId, allowed = () => true) {
   el.addEventListener('dragover', (e) => {
     const types = e.dataTransfer.types;
-    if (!types.includes('Files') && !types.includes('application/x-craft')) return;
+    if (!allowed() || (!types.includes('Files') && !types.includes('application/x-craft'))) return;
     e.preventDefault(); e.stopPropagation();
     e.dataTransfer.dropEffect = types.includes('Files') ? 'copy' : 'move';
     el.classList.add('drop-target');
@@ -626,6 +763,7 @@ function dropTarget(el, folderId) {
   });
   el.addEventListener('dragleave', () => el.classList.remove('drop-target'));
   el.addEventListener('drop', (e) => {
+    if (!allowed()) return;
     e.preventDefault(); e.stopPropagation();
     el.classList.remove('drop-target'); endDrag();
     if (e.dataTransfer.files.length) return upload(e.dataTransfer.files, folderId);
@@ -634,13 +772,13 @@ function dropTarget(el, folderId) {
   });
 }
 function showDropHint(folderId) {
-  const name = folderId === (state.folder?.id ?? null) ? (state.folder?.name || t('Mes fichiers'))
-    : state.folders.find((f) => f.id === folderId)?.name || [{ id: null, name: t('Mes fichiers') }, ...state.path].find((p) => p.id === folderId)?.name;
+  const name = folderId === null ? t('Mes fichiers') : folderId === state.folder?.id ? state.folder.name
+    : state.folders.find((f) => f.id === folderId)?.name || state.path.find((p) => p.id === folderId)?.name;
   $('dropHint').textContent = t('Déposer dans « {name} »', { name });
   $('dropHint').hidden = false;
 }
 let dragDepth = 0;
-function endDrag() { dragDepth = 0; $('area').classList.remove('dragging'); $('dropHint').hidden = true; }
+function endDrag() { dragDepth = 0; $('page').classList.remove('dragging'); $('dropHint').hidden = true; }
 
 // ---------- Réglages d'affichage ----------
 function setView(v) { state.view = v; try { localStorage.setItem('craft-view', v); } catch {} render(); }
@@ -648,18 +786,21 @@ function setView(v) { state.view = v; try { localStorage.setItem('craft-view', v
 // ---------- Démarrage ----------
 async function main() {
   translateDom();
+  mountShell();
   state.me = await api('/api/me');
   syncTheme(state.me);
   state.apps = state.me.apps;
+  state.recents = [];
+  state.category = ALL;
   $('account').replaceWith(accountButton(state.me));
-  renderApps();
-  if (state.me.guest) {
-    $('filesSection').hidden = true; $('searchBox').hidden = true; $('guestSection').hidden = false;
-    $('appsHint').textContent = t('Ouvrez une application, puis un fichier de votre ordinateur');
-    return;
+  $('catBtn').onclick = categoryMenu;
+  $('search').oninput = () => { state.filter = $('search').value.trim(); render(); };
+  if (state.me.guest) { // pas de fichiers : seulement les applications, et l'invitation à se connecter
+    for (const el of document.querySelectorAll('#mainNav [data-place]:not([data-place=home])')) el.hidden = true;
+    $('guestSection').hidden = false;
+    return showHome();
   }
-  $('viewGrid').append(icon('grid')); $('viewList').append(icon('list'));
-  $('newFolder').append(icon('folderPlus'), t('Nouveau dossier'));
+  $('newFolder').append(icon('folderPlus'), h('span', { class: 'lbl' }, t('Nouveau dossier')));
   $('uploadBtn').prepend(icon('upload'), t('Importer'));
   $('viewGrid').onclick = () => setView('grid');
   $('viewList').onclick = () => setView('list');
@@ -667,8 +808,17 @@ async function main() {
   $('sort').onchange = () => { state.sort = $('sort').value; try { localStorage.setItem('craft-sort', state.sort); } catch {} render(); };
   $('newFolder').onclick = newFolder;
   $('upload').onchange = (e) => { upload(e.target.files); e.target.value = ''; };
-  $('search').oninput = () => { state.filter = $('search').value.trim(); render(); };
+  $('searchAll').onclick = async () => { const text = state.filter; await showHome({ push: true }); $('search').value = state.filter = text; $('search').focus(); render(); };
   $('area').addEventListener('contextmenu', (e) => { e.preventDefault(); showAreaMenu({ x: e.clientX, y: e.clientY }); });
+  // Barre latérale et « Voir tout » : changement de vue sans recharger la page (Ctrl+clic et clic du milieu restent au navigateur).
+  const follow = (a, place) => a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    e.preventDefault();
+    places[place]({ push: true }).catch(fail(t('Chargement impossible')));
+  });
+  for (const a of document.querySelectorAll('#mainNav [data-place]')) follow(a, a.dataset.place);
+  follow($('recentAll'), 'recent');
+  dropTarget($('navFiles'), null, () => !state.storage);
   const afterLasso = installLasso(document.body); // toute la page, marges latérales comprises
   document.body.addEventListener('click', (e) => { if (afterLasso() || e.ctrlKey || e.metaKey || e.shiftKey || !isEmptySpot(e.target)) return; clearSelection(); closeMenus(); });
   // Barre d'actions de la sélection, et case « tout sélectionner » de la vue en liste.
@@ -681,43 +831,41 @@ async function main() {
   $('selClear').onclick = clearSelection;
   $('selectAll').append(icon('check'));
   $('selectAll').onclick = () => { state.checkMode = true; state.sel.size === $('items').children.length ? clearSelection() : selectAll(); };
-  // Fichiers venus de l'ordinateur : surbrillance de toute la zone, dépôt dans le dossier courant.
-  const area = $('area');
-  area.addEventListener('dragenter', (e) => { if (!e.dataTransfer.types.includes('Files')) return; dragDepth++; area.classList.add('dragging'); showDropHint(state.folder?.id ?? null); });
-  area.addEventListener('dragleave', () => { if (--dragDepth <= 0) endDrag(); });
-  area.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); showDropHint(state.folder?.id ?? null); } });
-  area.addEventListener('drop', (e) => { e.preventDefault(); endDrag(); if (e.dataTransfer.files.length) upload(e.dataTransfer.files); });
+  // Fichiers venus de l'ordinateur : toute la page est une zone de dépôt (dossier ouvert ; depuis l'accueil, la racine).
+  // Ailleurs (favoris, corbeille…), le dépôt est refusé au lieu de laisser le navigateur quitter la page pour ouvrir le fichier.
+  const page = $('page'), fromOs = (e) => e.dataTransfer.types.includes('Files');
+  page.addEventListener('dragenter', (e) => { if (!fromOs(e) || !canUpload()) return; dragDepth++; page.classList.add('dragging'); showDropHint(state.folder?.id ?? null); });
+  page.addEventListener('dragleave', (e) => { if (fromOs(e) && --dragDepth <= 0) endDrag(); });
+  document.addEventListener('dragover', (e) => { if (!fromOs(e)) return; e.preventDefault(); if (!canUpload() || !page.contains(e.target)) e.dataTransfer.dropEffect = 'none'; else showDropHint(state.folder?.id ?? null); });
+  document.addEventListener('drop', (e) => { if (!fromOs(e)) return; e.preventDefault(); endDrag(); if (canUpload() && page.contains(e.target)) upload(e.dataTransfer.files); });
   window.addEventListener('dragend', endDrag);
-  window.addEventListener('popstate', (e) => (e.state?.trash ? showTrash() : load(e.state?.folder ?? null)));
+  window.addEventListener('popstate', () => route()?.catch(fail(t('Chargement impossible'))));
   document.addEventListener('keydown', (e) => {
     if (e.target.closest('input, textarea, dialog, .menu')) return;
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') { e.preventDefault(); $('search').focus(); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f' && state.place !== 'trash') { e.preventDefault(); $('search').focus(); }
+    if (state.place === 'home' || state.place === 'trash') return;
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'a' && $('items').children.length) { e.preventDefault(); selectAll(); }
     if (e.key === 'Escape' && state.sel.size) clearSelection();
-    if (e.key === 'Backspace' && state.path.length) { e.preventDefault(); load(state.path[state.path.length - 2]?.id ?? null, { push: true }); }
+    if (e.key === 'Backspace' && state.path.length) { e.preventDefault(); openFolder(state.path[state.path.length - 2]?.id ?? null, { push: true }); }
   });
-  // Accès rapide (récents, favoris) et corbeille.
-  quick = quickAccess({ appBySlug, defaultApp, docIcon, folderIcon, openFile, openFolder: (id) => load(id, { push: true }) });
-  trash = trashView({ docIcon, folderIcon, refreshCount: async () => { const d = await api('/api/fs?folder=root'); state.trash = d.trash; renderTrashBtn(); quick.refresh(); } });
-  $('trashBtn').onclick = () => (state.inTrash ? load(null, { push: true }) : showTrash({ push: true }));
-  quick.refresh();
+  trash = trashView({ docIcon, folderIcon, showEmpty, refreshCount: refreshSide });
   const qs = new URLSearchParams(location.search);
-  if (qs.has('sso')) import('/account.js').then((m) => m.ssoNotice()).catch(() => {}); // retour de Dashy (liaison du compte)
+  if (qs.has('storages')) { location.replace('/settings.html#storages'); return; } // ancienne adresse de la gestion des stockages
+  // Retours de Dashy et de Kosmy Board (liaison du compte) : le message lit l'adresse, à faire avant route() qui la remplace.
+  if (qs.has('sso') || qs.has('kosmy')) try { const m = await import('/account.js'); m.ssoNotice(); m.kosmyNotice(); } catch {}
   if (qs.has('storage')) storageNotice(); // retour de Google (stockage Google Drive)
-  if (qs.has('kosmy')) import('/account.js').then((m) => m.kosmyNotice()).catch(() => {}); // retour de Kosmy Board (liaison du compte)
-  await load(qs.get('folder'));
-  if (qs.has('trash')) await showTrash();
-  if (qs.has('storages')) { history.replaceState(history.state, '', location.pathname + location.search.replace(/[?&]storages=1/, '').replace(/^&/, '?')); manageStorages(); }
-  listStorages().catch(() => {});
-  // Assistant IA (si l'admin l'a ouvert à ce compte) : outils de l'explorateur.
+  renderStorages().catch(() => {});
+  await route();
+  // Assistant IA (si l'admin l'a ouvert à ce compte) : outils de l'explorateur. Ceux qui montrent des fichiers quittent l'accueil.
+  const inFiles = async () => { if (state.place === 'home' || state.place === 'trash') await openFolder(null, { push: true }); };
   mountAgent({
     button: $('agentBtn'),
     context: () => ({ page: 'home', folder: ['Mes fichiers', ...state.path.map((p) => p.name)].join(' / ') }),
     tools: explorerTools({
-      reload: async () => { await load(); quick?.refresh(); },
-      show: async (id) => { await load(id, { push: true }); return state.folder?.name || 'Mes fichiers'; },
-      filter: (text) => { $('search').value = state.filter = text; render(); return $('items').children.length; },
-      select: (keys) => { state.sel = new Set(keys.filter((k) => findItem(k))); state.checkMode = true; paintSelection(); return state.sel.size; },
+      reload,
+      show: async (id) => { await openFolder(id, { push: true }); return state.folder?.name || 'Mes fichiers'; },
+      filter: async (text) => { await inFiles(); $('search').value = state.filter = text; render(); return $('items').children.length; },
+      select: async (keys) => { await inFiles(); state.sel = new Set(keys.filter((k) => findItem(k))); state.checkMode = true; paintSelection(); return state.sel.size; },
       unselect: (k) => state.sel.delete(k),
       open: (f, slug) => openFile(f, slug),
       apps: () => state.apps,

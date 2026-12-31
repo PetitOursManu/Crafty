@@ -68,6 +68,7 @@ function setStatus() {
     text = state.lastSaveAuto ? t('Enregistré automatiquement · {time}', { time }) : t('Enregistré · {time}', { time });
   }
   else if (state.file) { cls = 'ok'; text = t('Enregistré'); }
+  else if (pendingOpen) { cls = ''; text = t('Chargement…'); }
   else { cls = ''; text = t('Nouveau document, pas encore enregistré'); }
   s.className = `status ${cls}`;
   $('statusText').textContent = text;
@@ -111,7 +112,7 @@ async function showFile(file) {
   state.file = file;
   state.folderId = file.folderId;
   setDoc(file.name, pathText(file));
-  $('back').href = file.folderId ? `/?folder=${file.folderId}` : '/';
+  $('back').href = `/?folder=${file.folderId || 'root'}`;
   const u = new URL(location.href);
   u.searchParams.set('file', file.id); u.searchParams.delete('folder');
   history.replaceState(null, '', u);
@@ -163,7 +164,7 @@ function showUnsaved() {
 function showBlocked(file) {
   state.blocked = { name: file.name, ext: extOf(file.name) };
   setDoc(file.name, pathText(file));
-  $('back').href = file.folderId ? `/?folder=${file.folderId}` : '/';
+  $('back').href = `/?folder=${file.folderId || 'root'}`;
   const others = me.apps.filter((a) => a.slug !== slug && opens(a, file.name));
   const ext = extOf(file.name);
   $('loading').replaceChildren(h('div', { class: 'blocked', role: 'alert' },
@@ -222,6 +223,7 @@ async function openStoredFile(file) {
   } catch (e) {
     toast({ type: 'error', title: t('Impossible d\'ouvrir le document'), detail: e.message });
     setDoc(t('Document introuvable'));
+    pendingOpen = null; setStatus();
   }
 }
 async function openLocal(f) {
@@ -797,12 +799,12 @@ async function main() {
     try { pendingOpen = await api(`/api/files/${encodeURIComponent(q.get('file'))}`); }
     catch (e) {
       $('loading').replaceChildren(h('div', { class: 'blocked', role: 'alert' }, h('h2', {}, t('Document introuvable')),
-        h('p', { class: 'mut' }, e.message), h('div', { class: 'blocked-actions' }, h('a', { class: 'btn', href: '/' }, icon('back'), t('Retour à mes fichiers')))));
+        h('p', { class: 'mut' }, e.message), h('div', { class: 'blocked-actions' }, h('a', { class: 'btn', href: '/?folder=root' }, icon('back'), t('Retour à mes fichiers')))));
       setDoc(t('Document introuvable')); return;
     }
     if (!opens(app, pendingOpen.name)) return showBlocked(pendingOpen);
     setDoc(pendingOpen.name, pathText(pendingOpen));
-    $('back').href = pendingOpen.folderId ? `/?folder=${pendingOpen.folderId}` : '/';
+    $('back').href = `/?folder=${pendingOpen.folderId || 'root'}`;
   } else setDoc(t('Nouveau document'));
   setStatus();
   // Réglages de l'application du compte remis dans le navigateur avant son chargement (prefs-sync.js).

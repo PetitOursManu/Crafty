@@ -76,9 +76,9 @@ for (const [slug, c] of Object.entries(CASES)) {
         await loginE2e0(b);
         await p.goto(`${base}/`);
       }
-      await p.waitForSelector('#crumbs button');
+      await p.waitForSelector('#apps .app-card');
       const file = await b.upload(join(SAMPLES, c.sample));
-      await p.reload();
+      await p.goto(`${base}/?folder=root`);
       // Double-clic dans l'explorateur → page hôte avec la dernière application (ou celle du format).
       await p.dblclick(`.item[data-key="f:${file.id}"]`);
       await p.waitForURL(/\/host\.html\?/);
@@ -132,7 +132,6 @@ for (const [slug, c] of Object.entries(CASES)) {
       assert.equal((await b.api('GET', `/api/files/${file.id}/versions`)).body.length, 3);
 
       assert.deepEqual(b.consoleMsgs.filter((m) => /Content Security Policy|TrustedScript/.test(m)), [], 'violation de CSP');
-      if (user === 1) await b.api('PATCH', '/api/admin/settings', { json: { guest_enabled: true } }); // pour le test invité
     } finally { await b.close(); }
   });
 }
@@ -205,7 +204,7 @@ test('format non pris en charge : message clair, application jamais chargée', {
     assert.equal(await p.locator('#app').getAttribute('src'), null, 'iframe jamais chargée');
     assert.ok(!b.requests.some((u) => u.includes('/apps/wordcraft/')), 'aucun fichier de WordCraft demandé');
     // L'explorateur ne propose pas WordCraft pour un PDF.
-    await p.goto(`${base}/`);
+    await p.goto(`${base}/?folder=root`);
     await p.click(`.item[data-key="f:${pdf.id}"]`, { button: 'right' });
     await p.hover('.menu [role=menuitem]:has-text("Ouvrir avec")');
     await p.waitForTimeout(300);
@@ -312,7 +311,12 @@ test('données des applications par compte (session EffectCraft) : effacées à 
     catch { return []; }
   });
   const comps = (b) => b.inApp('effectcraft', async (a) => (await a.execute('project.summary', {})).items.map((i) => i.name));
-  const openEc = async (b) => { await b.host({ app: 'effectcraft' }, 150_000); await b.page.waitForTimeout(15_000); };
+  // Prête quand son API répond : l'objet existe avant la fin du chargement du wasm (16 s mesurées au premier appel, machine chargée).
+  const openEc = async (b) => {
+    await b.host({ app: 'effectcraft' }, 150_000);
+    for (let i = 0; i < 120 && !(await comps(b).then(() => true, () => false)); i++) await b.page.waitForTimeout(1000);
+    await b.page.waitForTimeout(8_000);
+  };
   const shared = await pw.browserFor(base, { headless: !process.env.HEADED });
   try {
     // A : renomme une composition ; EffectCraft écrit sa session (OPFS) ; envoi au serveur.
@@ -597,7 +601,7 @@ test('accueil : Entrée crée le dossier ; sélection multiple (case, Ctrl, Maj,
     for (const f of old.files) await b.api('DELETE', `/api/files/${f.id}`);
     for (const d of old.folders) await b.api('DELETE', `/api/folders/${d.id}`);
     for (const n of ['Un.pdf', 'Deux.pdf', 'Trois.pdf']) await b.upload(join(SAMPLES, 'test.pdf'), { name: n });
-    await p.goto(`${base}/`);
+    await p.goto(`${base}/?folder=root`);
     await p.waitForSelector('.item');
 
     // « Nouveau dossier » + Entrée : créé (avant : Entrée prenait « Annuler »).
@@ -725,6 +729,7 @@ test('assistant IA : ranger des fichiers sur l\'accueil (suppression confirmée)
 
     // Accueil : le bouton apparaît ; le scénario range, puis la suppression attend la confirmation.
     await p.goto(`${base}/`);
+    await p.waitForSelector('#apps .app-card');
     await p.waitForSelector('#agentBtn:not([hidden])');
     await p.click('#agentBtn');
     await p.fill('.agent-input', 'Range mes PDF dans un dossier Factures et supprime le brouillon');
@@ -773,7 +778,7 @@ test('accueil : corbeille (annuler, restaurer), favoris, récents, partage sans 
     await b.api('POST', '/api/trash/delete', { json: { all: true } });
     await b.upload(join(ROOT, 'public', 'brand', 'crafty-192.png'), { name: 'Logo.png' });
     const doc = await b.upload(join(SAMPLES, 'test.pdf'), { name: 'Doc.pdf' });
-    await p.goto(`${base}/`);
+    await p.goto(`${base}/?folder=root`);
 
     // Miniature de l'image, faite par le navigateur.
     await p.waitForSelector('#items .item:has-text("Logo.png") .thumb img', { timeout: 20_000 });
@@ -781,13 +786,16 @@ test('accueil : corbeille (annuler, restaurer), favoris, récents, partage sans 
     assert.ok(await item('Logo.png').locator('.thumb img').evaluate((i) => new Promise((r) => (i.complete ? r(i.naturalWidth > 0)
       : (i.addEventListener('load', () => r(i.naturalWidth > 0)), i.addEventListener('error', () => r(false)))))));
 
-    // Favori : étoile et accès rapide.
+    // Favori : étoile et vue « Favoris » de la barre latérale.
     await item('Doc.pdf').click({ button: 'right' });
     await p.click('.menu [role=menuitem]:has-text("Ajouter aux favoris")');
     await p.waitForSelector('#items .item:has-text("Doc.pdf") .fav');
-    await p.waitForSelector('#quick:not([hidden])');
-    await p.click('#quick [role=tab]:has-text("Favoris")');
-    await p.waitForSelector('#quick .q-card:has-text("Doc.pdf")');
+    await p.click('#mainNav a:has-text("Favoris")');
+    await p.waitForSelector('#items .item:has-text("Doc.pdf")');
+    assert.match(p.url(), /favorites=1/);
+    assert.equal(await item('Logo.png').count(), 0, 'favoris seulement');
+    await p.click('#navFiles');
+    await p.waitForSelector('#items .item:has-text("Logo.png")');
 
     // Supprimer → corbeille, « Annuler » ; puis vue Corbeille et « Restaurer ».
     await item('Doc.pdf').click();
@@ -804,15 +812,18 @@ test('accueil : corbeille (annuler, restaurer), favoris, récents, partage sans 
     assert.match(p.url(), /trash=1/);
     await p.click('.trash-row:has-text("Doc.pdf") button:has-text("Restaurer")');
     await p.waitForSelector('#empty:not([hidden])');
-    await p.click('#crumbs button:has-text("Mes fichiers")');
+    await p.click('#navFiles');
     await p.waitForSelector('#items .item:has-text("Doc.pdf")');
 
-    // Récents : ouvert dans PdfCraft, puis retour à l'accueil.
+    // Récents : ouvert dans PdfCraft, puis accueil et « Voir tout ».
     await b.host({ app: 'pdfcraft', file: doc.id });
     await b.waitFor(() => window.hostState.file, 60_000);
     await p.goto(`${base}/`);
-    await p.click('#quick [role=tab]:has-text("Récents")');
-    await p.waitForSelector('#quick .q-card:has-text("Doc.pdf")');
+    await p.waitForSelector('#recentList .file-row:has-text("Doc.pdf")');
+    await p.click('#recentAll');
+    await p.waitForSelector('#items .item:has-text("Doc.pdf")');
+    assert.match(p.url(), /recent=1/);
+    await p.click('#navFiles');
 
     // Partage : lien créé, ouvert sans compte dans un autre navigateur.
     await item('Logo.png').click({ button: 'right' });
@@ -884,17 +895,70 @@ test('outils de barre : unités (CadCraft), couleurs (FigCraft), un seul panneau
 });
 
 // Interface anglaise (navigateur en-US) : aucun texte français visible dans Crafty (hors applications et noms de fichiers).
+// Pages de réglages : sections de la barre latérale (public/shell.js).
+const SECTIONS = { settings: ['account', 'appearance', 'security', 'storages'], admin: ['users', 'access', 'sso', 'files', 'storage', 'ai', 'system', 'audit'] };
+
+test('accueil : catégories et recherche dans tous les dossiers ; réglages : interrupteur enregistré aussitôt, champ par « Enregistrer », anciens liens', { skip: !browserOk && 'navigateur introuvable', timeout: 90_000 }, async () => {
+  const b = await pw.browserFor(base, { headless: !process.env.HEADED });
+  const p = b.page;
+  const settings = async () => (await b.api('GET', '/api/admin/settings')).body;
+  try {
+    await loginE2e0(b);
+    const dir = (await b.api('POST', '/api/folders', { json: { name: 'Été e2e' } })).body;
+    const f = await b.upload(join(SAMPLES, 'test.pdf'), { name: 'Déclaration-e2e.pdf' });
+    await b.api('PATCH', `/api/files/${f.id}`, { json: { folderId: dir.id } });
+    await p.goto(`${base}/`);
+    await p.waitForSelector('#apps .app-card');
+    const count = () => p.locator('#apps .app-card').count(), all = await count();
+    await p.click('#catBtn');
+    await p.click('.menu [role=menuitem]:has-text("Bureautique")');
+    assert.ok(await count() < all, 'catégorie filtrée');
+    // Recherche : applications et fichiers de tous les dossiers, sans casse ni accents ; Échap ou texte vide = accueil.
+    await p.fill('#search', 'declaration-E2E');
+    await p.waitForSelector('#resultList .file-row:has-text("Déclaration-e2e.pdf")');
+    assert.match(await p.textContent('#resultList .file-row'), /Été e2e/);
+    await p.click('#resultList .file-row', { button: 'right' });
+    await p.click('.menu [role=menuitem]:has-text("Afficher dans son dossier")');
+    await p.waitForSelector('#items .item[aria-selected=true]:has-text("Déclaration-e2e.pdf")');
+    assert.match(p.url(), new RegExp(`folder=${dir.id}`));
+
+    // Ancien lien #settings → « Inscription et invités » ; l'interrupteur s'enregistre tout seul.
+    const before = await settings();
+    await p.goto(`${base}/admin.html#settings`);
+    await p.waitForSelector('[data-section=access] input[role=switch]');
+    const saved = p.waitForResponse((r) => r.url().endsWith('/api/admin/settings') && r.request().method() === 'PATCH');
+    await p.locator('[data-section=access] .set-row', { hasText: 'Inscription publique' }).locator('.switch').click();
+    assert.equal((await saved).status(), 200);
+    assert.equal((await settings()).signup_open, !before.signup_open);
+    await b.api('PATCH', '/api/admin/settings', { json: { signup_open: before.signup_open } });
+    // Champ saisi : rien ne part avant « Enregistrer ».
+    await p.click('#sidebar a[href$="#files"]');
+    const row = p.locator('[data-section=files] .panel', { hasText: 'Versions conservées' });
+    assert.equal(await row.locator('button[type=submit]').isDisabled(), true);
+    await row.locator('input[type=number]').first().fill('7');
+    assert.equal((await settings()).max_versions, before.max_versions);
+    await row.locator('button[type=submit]').click();
+    await p.waitForSelector('.toast');
+    assert.equal((await settings()).max_versions, 7);
+    await b.api('PATCH', '/api/admin/settings', { json: { max_versions: before.max_versions } });
+    // Ancien lien des stockages.
+    await p.goto(`${base}/?storages=1`);
+    await p.waitForURL(/\/settings\.html#storages/);
+    await b.api('DELETE', `/api/folders/${dir.id}?permanent=1`); // un nom accentué fausserait le test de l'interface en anglais
+  } finally { await b.close(); }
+});
+
 test('interface en anglais selon la langue du navigateur', { skip: missing('cadcraft'), timeout: 240_000 }, async () => {
   const b = await pw.browserFor(base, { headless: !process.env.HEADED, locale: 'en-US' });
   const p = b.page;
   const FRENCH = /[éèêëàâçùûôîï«»]|\b(Mes fichiers|Enregistr\w*|Supprimer|Annuler|Corbeille|Dossier|Fichier|Nouveau|Partager|Applications? \w+ \w+ de)\b/;
-  // Texte visible de Crafty, hors iframe de l'application et hors noms de fichiers de l'utilisateur.
+  // Texte visible de Crafty, hors iframe de l'application et hors noms de fichiers de l'utilisateur (détails du journal compris).
   const leftovers = () => p.evaluate((src) => {
     const re = new RegExp(src);
     const out = [];
     const walk = (n) => {
       if (n.nodeType === 3) { const s = n.textContent.trim(); if (s && re.test(s)) out.push(s.slice(0, 80)); return; }
-      if (n.nodeType !== 1 || n.matches('iframe, script, style, .name, .q-name, .doc-name, .t-main, [hidden]') || getComputedStyle(n).display === 'none') return;
+      if (n.nodeType !== 1 || n.matches('iframe, script, style, .name, .q-name, .doc-name, .t-main, [data-section=audit] td.wrap, [hidden]') || getComputedStyle(n).display === 'none') return;
       for (const a of ['title', 'aria-label', 'placeholder']) { const v = n.getAttribute(a); if (v && re.test(v)) out.push(`[${a}] ${v.slice(0, 80)}`); }
       for (const c of n.childNodes) walk(c);
     };
@@ -910,8 +974,19 @@ test('interface en anglais selon la langue du navigateur', { skip: missing('cadc
     await loginE2e0(b);
     await b.upload(join(SAMPLES, 'test.pdf'), { name: 'Report.pdf' });
     await p.goto(`${base}/`);
-    await p.waitForSelector('#items .item');
+    await p.waitForSelector('#apps .app-card');
     assert.deepEqual(await leftovers(), [], 'accueil');
+    await p.click('#catBtn');
+    assert.deepEqual(await leftovers(), [], 'catégories');
+    await p.keyboard.press('Escape');
+    for (const view of ['favorites=1', 'recent=1']) {
+      await p.goto(`${base}/?${view}`);
+      await p.waitForSelector('#filesSection:not([hidden]) #crumbs button');
+      assert.deepEqual(await leftovers(), [], view);
+    }
+    await p.goto(`${base}/?folder=root`);
+    await p.waitForSelector('#items .item');
+    assert.deepEqual(await leftovers(), [], 'fichiers');
     await p.locator('#items .item:has-text("Report.pdf")').click({ button: 'right' });
     assert.deepEqual(await leftovers(), [], 'menu d\'un fichier');
     await p.keyboard.press('Escape');
@@ -924,9 +999,13 @@ test('interface en anglais selon la langue du navigateur', { skip: missing('cadc
       await p.keyboard.press('Escape'); // pipette du navigateur, si elle s'est ouverte
       assert.deepEqual(await leftovers(), [], `page d'application, outil ${tool}`);
     }
-    await p.goto(`${base}/admin.html#settings`);
-    await p.waitForSelector('#settings .card');
-    assert.deepEqual(await leftovers(), [], 'administration');
+    for (const [page, sections] of Object.entries(SECTIONS)) {
+      for (const id of sections) {
+        await p.goto(`${base}/${page}.html#${id}`);
+        await p.waitForSelector(`[data-section=${id}] :is(.panel, table)`);
+        assert.deepEqual(await leftovers(), [], `${page}.html#${id}`);
+      }
+    }
   } finally { await b.close(); }
 });
 
@@ -1127,6 +1206,10 @@ test('invité : application sans stockage, « Enregistrer » télécharge le fic
   const b = await pw.browserFor(base, { headless: !process.env.HEADED });
   const p = b.page;
   try {
+    const admin = await pw.browserFor(base);
+    await loginE2e0(admin);
+    await admin.api('PATCH', '/api/admin/settings', { json: { guest_enabled: true } });
+    await admin.close();
     await p.goto(`${base}/login.html`);
     await p.click('text=Continuer en invité');
     await p.waitForURL(`${base}/`);

@@ -21,6 +21,7 @@ export default {
 
   // Double authentification (twofactor.js)
   'Nom invalide.': 'Invalid name.',
+  'Recherche invalide.': 'Invalid search.',
   'Code incorrect.': 'Incorrect code.',
   'Délai dépassé : reconnectez-vous.': 'Time is up: please sign in again.',
   'Trop de codes faux : reconnectez-vous.': 'Too many wrong codes: please sign in again.',
@@ -138,8 +139,8 @@ export default {
 // l'interface (public/i18n/en-common.js, en-account.js) et des messages ci-dessus.
 export const BOARD_ADMIN = {
   // Protocole : refus
-  "Ce compte Kosmy Board n'est relié à aucun compte Crafty. Connectez-vous à Crafty avec votre mot de passe, puis menu du compte → Relier à Kosmy Board.":
-    'This Kosmy Board account is not linked to any Crafty account. Sign in to Crafty with your password, then account menu → Link to Kosmy Board.',
+  "Ce compte Kosmy Board n'est relié à aucun compte Crafty. Connectez-vous à Crafty avec votre mot de passe, puis Paramètres → Connexion et sécurité → Relier à Kosmy Board.":
+    'This Kosmy Board account is not linked to any Crafty account. Sign in to Crafty with your password, then Settings → Sign-in and security → Link to Kosmy Board.',
   'Votre compte Crafty est désactivé.': 'Your Crafty account is disabled.',
   "Votre compte Crafty n'a pas les droits d'administration.": 'Your Crafty account does not have administrator rights.',
   "Changez d'abord le mot de passe provisoire de votre compte Crafty.": 'First change the temporary password of your Crafty account.',
@@ -187,8 +188,8 @@ export const BOARD_ADMIN = {
   'Sinon, seulement les comptes cochés ci-dessous.': 'Otherwise, only the accounts checked below.',
   'Essai': 'Test',
   'Connexion unique, secrets et sauvegardes.': 'Single sign-on, secrets and backups.',
-  "L'émetteur, l'identifiant et le secret client se changent dans Crafty (Administration → Système) : les modifier d'ici couperait l'accès du Board.":
-    'The issuer, client ID and client secret are changed in Crafty (Administration → System): changing them from here would cut off the Board’s access.',
+  "L'émetteur, l'identifiant et le secret client se changent dans Crafty (Administration → Connexion unique) : les modifier d'ici couperait l'accès du Board.":
+    'The issuer, client ID and client secret are changed in Crafty (Administration → Single sign-on): changing them from here would cut off the Board’s access.',
   'Aucun événement.': 'No events.',
   'État : {state}': 'Status: {state}',
   // Utilisateurs gérés par le Board (src/kosmy-users.js)

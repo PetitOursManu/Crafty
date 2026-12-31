@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-i18n>Paramètres · Crafty</title>
+  <link rel="icon" href="/brand/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="icon" href="/brand/favicon-16.png" sizes="16x16" type="image/png">
+  <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#fef9f6">
+  <script src="/theme.js"></script>
+  <link rel="stylesheet" href="/ui.css">
+  <link rel="stylesheet" href="/settings.css">
+  <script type="module" src="/settings.js"></script>
+</head>
+<body class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/"><img class="brand-logo" src="/brand/crafty-128.webp" alt="" width="36" height="36"><span>Crafty</span></a>
+    <div id="settingsNav"></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="shell-main">
+    <header class="topbar">
+      <button type="button" class="btn icon ghost nav-btn" id="navBtn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false" data-i18n-attr="aria-label"><span class="i" data-icon="menu"></span></button>
+      <div class="spacer"></div>
+      <div id="account" class="avatar" aria-hidden="true"></div>
+    </header>
+    <!-- Une section à la fois, choisie dans la barre latérale (shell.js) et dessinée par settings.js -->
+    <main class="page" id="panel"></main>
+  </div>
+</body>
+</html>

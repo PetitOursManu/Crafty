@@ -25,7 +25,7 @@ import { createStorage } from './storage.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 // /import : reçoit un fichier envoyé par une autre application web (public/import.js), après connexion.
-const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/host.html': 'host.html', '/admin.html': 'admin.html', '/import': 'import.html' };
+const PAGES = { '/': 'index.html', '/index.html': 'index.html', '/host.html': 'host.html', '/settings.html': 'settings.html', '/admin.html': 'admin.html', '/import': 'import.html' };
 
 // Connexions persistantes gardées plus longtemps que celles du proxy (Traefik : 90 s par défaut) : avec les 5 s de Node,
 // le serveur ferme parfois une connexion au moment où le client la réutilise (ECONNRESET, ou 502 derrière un proxy).
@@ -256,6 +256,7 @@ export function createApp({
         if (!req.user && !req.guest) return res.redirect(302, `/login.html?next=${back}`);
         if (req.user?.mustChange) return res.redirect(302, `/login.html?change=1&next=${back}`);
         if (page === 'admin.html' && req.user?.role !== 'admin') return res.redirect(302, '/');
+        if (page === 'settings.html' && !req.user) return res.redirect(302, '/'); // invité : pas de compte à régler
         return await sendPublic(req, res, join(root, 'public', page), 'no-store');
       }
       const f = safeFile(resolve(root, 'public'), req.path.slice(1), 'index.html');

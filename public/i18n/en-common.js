@@ -125,7 +125,6 @@ export default {
   'Toute personne qui atteint la page peut créer un compte (rôle utilisateur, toutes les applications).': 'Anyone who reaches the page can create an account (user role, all apps).',
   'Mode invité': 'Guest mode',
   'Bouton « Continuer en invité » : applications sans stockage, les enregistrements sont téléchargés.': '“Continue as guest” button: apps without storage, saves are downloaded.',
-  'Applications ouvertes aux invités :': 'Apps open to guests:',
   'Liens de partage': 'Share links',
   'Les comptes peuvent créer un lien public (avec expiration) vers un fichier. Désactiver coupe aussi les liens existants.': 'Accounts can create a public link (with expiry) to a file. Turning this off also disables existing links.',
   'Accès': 'Access',
@@ -141,7 +140,6 @@ export default {
     'Delay after a change; 0 = off. Successive autosaves update a single version; only “Save” adds versions.',
   'Corbeille (jours)': 'Trash (days)',
   'Durée avant effacement définitif ; 0 = pas de corbeille (suppression immédiate). Compte dans le quota.': 'Time before permanent erasure; 0 = no trash (immediate deletion). Counts toward the quota.',
-  'Enregistrer les réglages': 'Save settings',
   'Réglages enregistrés.': 'Settings saved.',
 
   // admin.js : journal (libellés des actions)
@@ -172,7 +170,6 @@ export default {
   'Réglages modifiés': 'Settings changed',
   'Assistant IA modifié': 'AI assistant changed',
   "Erreur de l'assistant": 'Assistant error',
-  'Journal indisponible': 'Log unavailable',
   'Chargement impossible': 'Could not load',
 
   // admin-ai.js
@@ -218,7 +215,6 @@ export default {
   'Les administrateurs y ont toujours droit.': 'Administrators always have access.',
   'Tous les comptes': 'All accounts',
   'Seulement ces comptes :': 'Only these accounts:',
-  'Limites et défaut': 'Limits and default',
   'Échanges par heure et par compte': 'Exchanges per hour per account',
   "Chaque étape d'une demande compte pour un échange.": 'Each step of a request counts as one exchange.',
   'Étapes par demande': 'Steps per request',

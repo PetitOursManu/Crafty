@@ -1,5 +1,5 @@
-// Stockages externes, côté navigateur : barre des emplacements (Mes fichiers + stockages), gestion (ajouter, renommer,
-// partager, reconnecter, retirer), retour de Google. Le serveur relaie tout (src/storage.js) : la page ne voit jamais
+// Stockages externes, côté navigateur : liens de la barre latérale, emplacements du sélecteur de fichiers, gestion (ajouter,
+// renommer, partager, reconnecter, retirer ; Paramètres › Stockages externes), retour de Google. Le serveur relaie tout (src/storage.js) : la page ne voit jamais
 // les identifiants d'un stockage.
 import { api, h, icon, toast, dialog, confirmDialog, promptDialog, formatSize } from '/ui.js';
 import { t } from '/i18n.js';
@@ -24,21 +24,32 @@ export const kindIcon = (k) => KINDS[k]?.icon ?? 'folder';
 export const kindGlyph = (k) => (k === 'gdrive' ? h('img', { class: 'i brand', src: '/img/gdrive.svg', alt: '', width: 18, height: 18 }) : icon(kindIcon(k)));
 const ERRORS = { auth: () => t('Accès refusé : identifiants à vérifier'), reauth: () => t('Connexion à refaire') };
 
-// Barre d'emplacements. current : id du stockage affiché (null = Mes fichiers). writable : seulement ceux où l'on peut
-// écrire (copie). onManage : bouton « Stockages » (absent si non fourni). Renvoie null s'il n'y a rien d'autre que Mes fichiers.
-export async function locationsBar({ current = null, onGo, onManage = null, writable = false }) {
+const describe = (s) => [kindLabel(s.kind), s.owner ? t('partagé par {name}', { name: s.owner }) : null, s.readOnly ? t('lecture seule') : null, s.error ? ERRORS[s.error]?.() : null].filter(Boolean).join(' · ');
+const errDot = () => h('span', { class: 'loc-err', role: 'img', 'aria-label': t('Erreur') });
+
+// Barre latérale de l'accueil : un lien par stockage utilisable, puis « Ajouter un stockage » si le compte y a droit.
+export async function storageLinks({ onOpen, onAdd }) {
+  const d = await listStorages();
+  const links = d.storages.filter((s) => s.usable).map((s) => h('a', { class: 'side-link', href: `/?folder=${encodeURIComponent(s.rootId)}`, dataset: { storage: String(s.id) }, title: describe(s),
+    onclick: (e) => { if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return; e.preventDefault(); onOpen(s); } },
+  kindGlyph(s.kind), h('span', { class: 'lbl' }, s.name), s.readOnly ? icon('lock', 'loc-lock') : null, s.error ? errDot() : null));
+  if (d.canAdd) links.push(h('button', { type: 'button', class: 'side-link', onclick: onAdd }, icon('plus'), h('span', { class: 'lbl' }, t('Ajouter un stockage'))));
+  return links;
+}
+
+// Emplacements du sélecteur de fichiers et de « Copier vers ». current : id du stockage affiché (null = Mes fichiers).
+// writable : seulement ceux où l'on peut écrire. Renvoie null s'il n'y a rien d'autre que Mes fichiers.
+export async function locationsBar({ current = null, onGo, writable = false }) {
   let d;
   try { d = await listStorages(); } catch { return null; }
   const list = d.storages.filter((s) => s.usable && (!writable || !s.readOnly));
-  if (!list.length && !(onManage && d.canAdd)) return null;
+  if (!list.length) return null;
   const btn = (label, glyph, on, go, s) => h('button', { type: 'button', class: `loc${on ? ' on' : ''}`, 'aria-pressed': String(on), onclick: go,
-    title: s ? [kindLabel(s.kind), s.owner ? t('partagé par {name}', { name: s.owner }) : null, s.readOnly ? t('lecture seule') : null, s.error ? ERRORS[s.error]?.() : null].filter(Boolean).join(' · ') : label },
-  typeof glyph === 'string' ? icon(glyph) : glyph, h('span', {}, label), s?.readOnly ? icon('lock', 'loc-lock') : null, s?.error ? h('span', { class: 'loc-err', 'aria-label': t('Erreur') }) : null);
+    title: s ? describe(s) : label },
+  typeof glyph === 'string' ? icon(glyph) : glyph, h('span', {}, label), s?.readOnly ? icon('lock', 'loc-lock') : null, s?.error ? errDot() : null);
   return h('nav', { class: 'locs', 'aria-label': t('Emplacements') },
-    btn(t('Mes fichiers'), 'home', current === null, () => onGo(null)),
-    ...list.map((s) => btn(s.name, kindGlyph(s.kind), current === s.id, () => onGo(s.rootId, s), s)),
-    onManage ? h('button', { type: 'button', class: 'loc manage', onclick: onManage, title: t('Stockages externes') },
-      icon(d.canAdd ? 'plus' : 'more'), h('span', {}, d.canAdd ? t('Ajouter un stockage') : t('Stockages'))) : null);
+    btn(t('Mes fichiers'), 'folder', current === null, () => onGo(null)),
+    ...list.map((s) => btn(s.name, kindGlyph(s.kind), current === s.id, () => onGo(s.rootId, s), s)));
 }
 
 // Retour de Google (?storage=…) sur l'accueil : message, puis paramètre retiré de l'adresse.
@@ -63,10 +74,27 @@ export function storageNotice() {
 const field = (label, input, hint) => h('label', { class: 'field' }, label, input, hint ? h('span', { class: 'hint' }, hint) : null);
 const text = (props = {}) => h('input', { type: 'text', autocomplete: 'off', spellcheck: false, autocapitalize: 'none', ...props });
 
-export async function storagesDialog({ me, onChange = () => {}, onOpen = null } = {}) {
-  const body = h('div', { class: 'st-dlg' }, h('p', { class: 'mut' }, t('Chargement…')));
-  const dlg = dialog({ title: t('Stockages externes'), wide: true, body, actions: [h('button', { class: 'btn', value: 'close' }, t('Fermer'))] });
-  const changed = async () => { await listStorages(true); onChange(); await render(); };
+// Types de stockage proposés au compte (Nextcloud, Google Drive, WebDAV ; répertoire du serveur pour un administrateur).
+function kindChoice(d, { admin, changed, onPick = () => {} }) {
+  const kinds = d.kinds.filter((k) => k.id !== 'local' || admin);
+  return [h('div', { class: 'st-kinds' }, ...kinds.map((k) => h('button', { type: 'button', class: 'st-kind', disabled: !k.available,
+    title: k.available ? '' : k.id === 'gdrive' ? t('L\'administrateur doit d\'abord régler Google Drive (Administration → Stockages).') : t('Aucun répertoire autorisé (EXTERNAL_DIRS).'),
+    onclick: () => { onPick(); addDialog(k, { changed }); } }, kindGlyph(k.id), h('strong', {}, kindLabel(k.id)),
+  h('span', { class: 'mut' }, { nextcloud: t('Connexion par votre Nextcloud'), gdrive: t('Mon Drive'), webdav: t('NAS, kDrive, ownCloud…'), local: t('Répertoire monté sur le serveur') }[k.id])))),
+  d.encrypted ? null : h('p', { class: 'hint warn-text' }, t('CRAFTY_SECRET n\'est pas défini : les identifiants des stockages sont gardés en clair dans la base.'))].filter(Boolean);
+}
+// « Ajouter un stockage » (barre latérale) : le type, puis ses identifiants.
+export async function addStorageDialog({ me, changed }) {
+  const d = await listStorages();
+  const dlg = dialog({ title: t('Ajouter un stockage'), wide: true,
+    body: h('div', { class: 'form' }, h('p', { class: 'mut' }, t('Vos fichiers restent sur ces stockages ; Crafty les ouvre et les enregistre pour vous. Pas de versions ni de corbeille Crafty : celles du stockage s\'appliquent.')),
+      ...kindChoice(d, { admin: me?.user?.role === 'admin', changed, onPick: () => dlg.close() })),
+    actions: [h('button', { class: 'btn', value: 'close' }, t('Annuler'))] });
+}
+
+// Gestion des stockages du compte, affichée dans body (Paramètres › Stockages externes).
+export async function storagesPanel(body, { me }) {
+  const changed = async () => { await listStorages(true); await render(); };
   const fail = (title) => (e) => toast({ type: 'error', title, detail: e.message });
 
   async function render() {
@@ -75,7 +103,7 @@ export async function storagesDialog({ me, onChange = () => {}, onOpen = null } 
     const admin = me?.user?.role === 'admin';
     const rows = d.storages.map((s) => {
       const actions = [];
-      if (s.usable && onOpen) actions.push(h('button', { type: 'button', class: 'btn sm', onclick: () => { dlg.close(); onOpen(s); } }, icon('open'), t('Ouvrir')));
+      if (s.usable) actions.push(h('a', { class: 'btn sm', href: `/?folder=${encodeURIComponent(s.rootId)}` }, icon('open'), t('Ouvrir')));
       if (s.mine) {
         actions.push(h('button', { type: 'button', class: 'btn sm ghost', title: t('Vérifier la connexion'), onclick: async (e) => {
           e.currentTarget.disabled = true;
@@ -120,20 +148,12 @@ export async function storagesDialog({ me, onChange = () => {}, onOpen = null } 
           share),
         h('div', { class: 'st-actions' }, ...actions));
     });
-    const kinds = d.kinds.filter((k) => k.id !== 'local' || admin);
-    const add = d.canAdd ? h('div', { class: 'st-add' }, h('h3', {}, t('Ajouter un stockage')),
-      h('div', { class: 'st-kinds' }, ...kinds.map((k) => h('button', { type: 'button', class: 'st-kind', disabled: !k.available,
-        title: k.available ? '' : k.id === 'gdrive' ? t('L\'administrateur doit d\'abord régler Google Drive (Administration → Stockages).') : t('Aucun répertoire autorisé (EXTERNAL_DIRS).'),
-        onclick: () => addDialog(k, { admin, changed }) }, kindGlyph(k.id), h('strong', {}, kindLabel(k.id)),
-        h('span', { class: 'mut' }, { nextcloud: t('Connexion par votre Nextcloud'), gdrive: t('Mon Drive'), webdav: t('NAS, kDrive, ownCloud…'), local: t('Répertoire monté sur le serveur') }[k.id])))),
-      d.encrypted ? null : h('p', { class: 'hint warn-text' }, t('CRAFTY_SECRET n\'est pas défini : les identifiants des stockages sont gardés en clair dans la base.')))
-      : h('p', { class: 'mut' }, t('L\'administrateur n\'autorise pas les stockages externes personnels.'));
+    const add = d.canAdd ? kindChoice(d, { admin, changed }) : [h('p', { class: 'mut' }, t('L\'administrateur n\'autorise pas les stockages externes personnels.'))];
     body.replaceChildren(
-      h('p', { class: 'mut' }, t('Vos fichiers restent sur ces stockages ; Crafty les ouvre et les enregistre pour vous. Pas de versions ni de corbeille Crafty : celles du stockage s\'appliquent.')),
-      rows.length ? h('ul', { class: 'st-list' }, ...rows) : h('p', { class: 'mut' }, t('Aucun stockage externe pour l\'instant.')), add);
+      h('div', { class: 'panel' }, rows.length ? h('ul', { class: 'st-list' }, ...rows) : h('p', { class: 'mut' }, t('Aucun stockage externe pour l\'instant.'))),
+      h('div', { class: 'panel' }, h('h2', {}, t('Ajouter un stockage')), ...add));
   }
   await render();
-  return dlg;
 }
 
 function passwordDialog(s, changed) {
@@ -156,7 +176,7 @@ async function googleStart(body) {
   location.assign(url);
 }
 
-function addDialog(kind, { admin, changed }) {
+function addDialog(kind, { changed }) {
   const name = text({ maxlength: 60, placeholder: kindLabel(kind.id) });
   const errEl = h('div', { class: 'error-text', role: 'alert' });
   const cancel = h('button', { class: 'btn', value: 'cancel', formnovalidate: true }, t('Annuler'));

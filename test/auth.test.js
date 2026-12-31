@@ -138,6 +138,10 @@ test('mode invité : désactivé par défaut, puis sans stockage et limité aux 
   assert.equal((await g.get('/apps/demo/')).status, 200);
   assert.equal((await g.get('/apps/other/')).status, 404);
   assert.equal((await g.get('/admin.html')).status, 302);
+  const st = await g.get('/settings.html');
+  assert.equal(st.status, 302, 'pas de paramètres sans compte');
+  assert.equal(st.headers.get('location'), '/');
+  assert.equal((await admin.get('/settings.html')).status, 200);
 });
 
 test('déconnexion : la session est supprimée', async () => {

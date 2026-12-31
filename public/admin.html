@@ -8,75 +8,27 @@
   <link rel="icon" href="/brand/favicon-16.png" sizes="16x16" type="image/png">
   <link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">
   <link rel="manifest" href="/manifest.webmanifest">
-  <meta name="theme-color" content="#1d1772">
+  <meta name="theme-color" content="#fef9f6">
   <script src="/theme.js"></script>
   <link rel="stylesheet" href="/ui.css">
-  <link rel="stylesheet" href="/admin.css">
+  <link rel="stylesheet" href="/settings.css">
   <script type="module" src="/admin.js"></script>
 </head>
-<body class="aurora">
-  <header class="topbar">
-    <a class="brand" href="/"><img class="brand-logo" src="/brand/crafty-64.png" alt="" width="28" height="28"><span>Crafty</span></a>
-    <span class="badge" data-i18n>Administration</span>
-    <div class="spacer"></div>
-    <a class="btn ghost" href="/" data-i18n>Mes fichiers</a>
-    <div id="account"></div>
-  </header>
-  <main class="admin">
-    <nav class="tabs" role="tablist" aria-label="Sections" data-i18n-attr="aria-label">
-      <button role="tab" id="tab-users" aria-controls="panel-users" aria-selected="true" data-i18n>Comptes</button>
-      <button role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1" data-i18n>Réglages</button>
-      <button role="tab" id="tab-ai" aria-controls="panel-ai" aria-selected="false" tabindex="-1" data-i18n>Assistant IA</button>
-      <button role="tab" id="tab-storage" aria-controls="panel-storage" aria-selected="false" tabindex="-1" data-i18n>Stockages</button>
-      <button role="tab" id="tab-system" aria-controls="panel-system" aria-selected="false" tabindex="-1" data-i18n>Système</button>
-      <button role="tab" id="tab-audit" aria-controls="panel-audit" aria-selected="false" tabindex="-1" data-i18n>Journal</button>
-    </nav>
+<body class="shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="/"><img class="brand-logo" src="/brand/crafty-128.webp" alt="" width="36" height="36"><span>Crafty</span></a>
+    <div id="settingsNav"></div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
 
-    <section role="tabpanel" id="panel-users" aria-labelledby="tab-users">
-      <div class="panel-head">
-        <div><h2 data-i18n>Comptes</h2><p class="mut" data-i18n>Créez des comptes (mot de passe provisoire à changer) et choisissez leurs applications.</p></div>
-        <button class="btn primary" id="newUser" type="button" data-i18n>Nouveau compte</button>
-      </div>
-      <div class="table-wrap">
-        <table class="table users">
-          <thead><tr><th data-i18n>Compte</th><th data-i18n>Applications</th><th data-i18n>Espace</th><th data-i18n>Dernière connexion</th><th><span class="visually-hidden" data-i18n>Actions</span></th></tr></thead>
-          <tbody id="users"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <section role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" hidden>
-      <div class="panel-head"><div><h2 data-i18n>Réglages</h2><p class="mut" data-i18n>S'appliquent à tout le service.</p></div></div>
-      <form id="settings" class="settings"></form>
-    </section>
-
-    <section role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" hidden>
-      <div class="panel-head"><div><h2 data-i18n>Assistant IA</h2><p class="mut" data-i18n>Fournisseurs, modèles et comptes autorisés. Les conversations ne sont pas conservées.</p></div></div>
-      <div id="ai"></div>
-    </section>
-
-    <section role="tabpanel" id="panel-storage" aria-labelledby="tab-storage" hidden>
-      <div class="panel-head"><div><h2 data-i18n>Stockages externes</h2><p class="mut" data-i18n>Nextcloud, WebDAV, Google Drive et répertoires du serveur reliés par les comptes.</p></div></div>
-      <div id="storage" class="settings"></div>
-    </section>
-
-    <section role="tabpanel" id="panel-system" aria-labelledby="tab-system" hidden>
-      <div class="panel-head"><div><h2 data-i18n>Système</h2><p class="mut" data-i18n>Réseau, connexion unique, secrets et sauvegardes.</p></div></div>
-      <div id="system" class="settings"></div>
-    </section>
-
-    <section role="tabpanel" id="panel-audit" aria-labelledby="tab-audit" hidden>
-      <div class="panel-head">
-        <div><h2 data-i18n>Journal</h2><p class="mut" data-i18n>200 derniers événements : connexions, fichiers, administration.</p></div>
-        <button class="btn" id="refreshAudit" type="button" data-i18n>Actualiser</button>
-      </div>
-      <div class="table-wrap">
-        <table class="table compact">
-          <thead><tr><th data-i18n>Date</th><th data-i18n>Compte</th><th data-i18n>Action</th><th data-i18n>Cible</th><th data-i18n>Détail</th><th>IP</th></tr></thead>
-          <tbody id="audit"></tbody>
-        </table>
-      </div>
-    </section>
-  </main>
+  <div class="shell-main">
+    <header class="topbar">
+      <button type="button" class="btn icon ghost nav-btn" id="navBtn" aria-label="Menu" aria-controls="sidebar" aria-expanded="false" data-i18n-attr="aria-label"><span class="i" data-icon="menu"></span></button>
+      <div class="spacer"></div>
+      <div id="account" class="avatar" aria-hidden="true"></div>
+    </header>
+    <!-- Une section à la fois, choisie dans la barre latérale (shell.js) et dessinée par admin.js -->
+    <main class="page" id="panel"></main>
+  </div>
 </body>
 </html>

@@ -8,8 +8,9 @@ import host from '/i18n/en-host.js';
 import common from '/i18n/en-common.js';
 import account from '/i18n/en-account.js';
 import storage from '/i18n/en-storage.js';
+import settings from '/i18n/en-settings.js';
 
-const EN = { ...common, ...explorer, ...host, ...account, ...storage };
+const EN = { ...common, ...explorer, ...host, ...account, ...storage, ...settings };
 export const lang = (() => {
   try { return String(navigator.languages?.[0] || navigator.language || 'fr').toLowerCase().startsWith('fr') ? 'fr' : 'en'; } catch { return 'fr'; }
 })();

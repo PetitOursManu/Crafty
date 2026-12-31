@@ -2,16 +2,13 @@
 // Accueil (index.html, explorer.js, explorer-more.js, explorer-agent.js) et sélecteur de fichiers (picker.js).
 export default {
   // ---------- index.html ----------
-  'Mes fichiers · Crafty': 'My files · Crafty',
   'Rechercher dans ce dossier': 'Search this folder',
   'Assistant IA': 'AI assistant',
   'Applications': 'Apps',
-  'Ouvrir une application avec un nouveau document': 'Open an app with a new document',
   'Mode invité': 'Guest mode',
   'Rien n\'est conservé sur le serveur. Dans une application, ouvrez un fichier de votre ordinateur ; « Enregistrer » le télécharge.':
     'Nothing is kept on the server. In an app, open a file from your computer; “Save” downloads it.',
   'Se connecter avec un compte': 'Sign in with an account',
-  'Accès rapide': 'Quick access',
   'Mes fichiers': 'My files',
   'Emplacement': 'Location',
   'Trier par': 'Sort by',
@@ -30,6 +27,23 @@ export default {
   'Déplacer…': 'Move…',
   'Supprimer': 'Delete',
   'Désélectionner (Échap)': 'Deselect (Esc)',
+
+  // ---------- Accueil, favoris, récents, recherche ----------
+  'Toutes les catégories': 'All categories',
+  'Fichiers récents': 'Recent files',
+  'Voir tout': 'See all',
+  'Rechercher…': 'Search…',
+  'Rechercher': 'Search',
+  'Rechercher dans cette liste': 'Search this list',
+  'Chercher dans tous mes fichiers': 'Search all my files',
+  'Recherche impossible': 'Search failed',
+  'Aucun fichier ni dossier ne contient « {text} ».': 'No file or folder contains “{text}”.',
+  'Aucun résultat dans cette liste.': 'No results in this list.',
+  'Pas encore de favori.': 'No favorites yet.',
+  'Clic droit sur un fichier ou un dossier, puis « Ajouter aux favoris ».': 'Right-click a file or folder, then “Add to favorites”.',
+  'Aucun fichier récent.': 'No recent files.',
+  'Ce stockage est en lecture seule.': 'This storage is read-only.',
+  'Afficher dans son dossier': 'Show in its folder',
 
   // ---------- Descriptions des applications (apps.json) ----------
   'Lire, annoter, organiser et signer des PDF.': 'Read, annotate, organize and sign PDFs.',
@@ -160,15 +174,12 @@ export default {
   '{n} fichier importé.': '{n} file uploaded.',
   'Import impossible': 'Upload failed',
   'Déposer dans « {name} »': 'Drop into “{name}”',
-  'Ouvrez une application, puis un fichier de votre ordinateur': 'Open an app, then a file from your computer',
   'Importer': 'Upload',
   'Chargement impossible': 'Couldn’t load',
 
   // ---------- explorer-more.js : accès rapide, corbeille, partage ----------
-  'Récents': 'Recent',
   'Favoris': 'Favorites',
   'Les fichiers ouverts dans une application apparaîtront ici.': 'Files you open in an app will appear here.',
-  'Ajoutez des fichiers ou des dossiers aux favoris (clic droit › Ajouter aux favoris).': 'Add files or folders to your favorites (right-click › Add to favorites).',
   'dossier supprimé': 'deleted folder',
   '{n} éléments restaurés.': '{n} items restored.',
   '{n} élément restauré.': '{n} item restored.',
@@ -265,6 +276,4 @@ export default {
   '{name} : {app} n\'ouvre pas les fichiers .{ext}': '{name}: {app} can’t open .{ext} files',
   '{n} fichier(s) importé(s) dans vos fichiers.': '{n} file(s) uploaded to your files.',
   'Astuce : cliquez et glissez dans un espace vide pour sélectionner plusieurs éléments (Ctrl ou Maj pour en ajouter).': 'Tip: click and drag on an empty spot to select several items (hold Ctrl or Shift to add to the selection).',
-  'Bienvenue dans votre': 'Welcome to your',
-  'atelier': 'workshop',
 };
