@@ -14,7 +14,7 @@ export async function mountAgent({ button, context, tools, onBusy }) {
   try { info = await api('/api/ai'); } catch { return null; }
   if (!info?.available) return null;
   button.hidden = false;
-  button.replaceChildren(icon('sparkles'), h('span', { class: 'agent-btn-label' }, t('Assistant')));
+  button.replaceChildren(icon('complice'), h('span', { class: 'agent-btn-label' }, t('Assistant')));
 
   let messages = [], busy = false, stopped = false;
   const providerSel = h('select', { class: 'agent-provider', 'aria-label': t('Modèle'), title: t('Fournisseur et modèle') },
