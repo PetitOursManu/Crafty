@@ -1,5 +1,5 @@
-# Contexte de build : le code seulement. Les applications sont téléchargées au build (Dockerfile, étape vendor) ;
-# les données (comptes, fichiers, sessions) ne doivent jamais entrer dans une image ni dans un cache de build.
+# Build context: the code only. The apps are downloaded at build time (Dockerfile, vendor stage);
+# the data (accounts, files, sessions) must never enter an image or a build cache.
 .git
 .gitignore
 .claude

@@ -3,7 +3,8 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "Prototype phase 0 : héberger les applications web Craft derrière une page hôte",
+  "description": "Self-hosted server for the Craft web apps: accounts, file storage and a host page for each app",
+  "license": "MIT",
   "engines": {
     "node": ">=22.2"
   },

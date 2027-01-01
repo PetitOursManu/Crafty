@@ -45,7 +45,7 @@ export function safeFile(base, raw, index) {
 }
 
 // csp : 'auto' (politique stricte, empreintes du script et du style en ligne de chaque index.html), 'off', ou fixe.
-// precompressedDir : sortie de scripts/precompress.mjs (Brotli 11 + gzip au build), servie depuis le disque.
+// precompressedDir : sortie de scripts/precompress.mjs (Brotli 7 + gzip au build), servie depuis le disque.
 // Sinon, compression à la volée (Brotli 9) gardée en mémoire dans la limite de cacheBytes (les plus anciens sortent).
 export function createStatic({ apps, vendorDir, csp, precompressedDir = null,
   cacheBytes = Number(process.env.STATIC_CACHE_MB ?? 256) * 1024 ** 2 }) {

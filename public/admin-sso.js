@@ -66,5 +66,5 @@ export async function renderSso(el, { settings, patchSettings }) {
           h('dt', {}, t('Adresse de retour à autoriser dans Dashy')), h('dd', {}, copyable(s.sso.callback))),
         switchRow(t('Comptes créés par Dashy'), t("Une identité Dashy inconnue obtient un compte Crafty à sa première connexion (administrateur si elle l'est dans Dashy). Sinon, seuls les comptes déjà liés peuvent se connecter avec Dashy."),
           settings.sso_create_accounts, (v) => patchSettings({ sso_create_accounts: v })))
-      : panel('Dashy', null, h('p', { class: 'mut' }, t('Désactivée. Pour l\'activer : SSO_SHARED_SECRET (le même que dans Dashy), SSO_DASHY_URL et PUBLIC_ORIGIN dans l\'environnement du conteneur (docs/DEPLOIEMENT.md).'))));
+      : panel('Dashy', null, h('p', { class: 'mut' }, t('Désactivée. Pour l\'activer : SSO_SHARED_SECRET (le même que dans Dashy), SSO_DASHY_URL et PUBLIC_ORIGIN dans l\'environnement du conteneur (docs/DEPLOYMENT.md).'))));
 }

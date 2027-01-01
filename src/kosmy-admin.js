@@ -398,7 +398,7 @@ export function kosmyAdminRoutes(app, { kosmy, admin, ai, apps, db, sso }) {
             { label: t('État'), value: t('activée') }, { label: t('Dashy'), value: s.sso.dashyUrl },
             { label: t('Adresse de retour à autoriser dans Dashy'), value: s.sso.callback }] }
           : { type: 'notice', tone: 'info', title: t('Connexion unique (Dashy)'),
-            text: t('Désactivée. Pour l\'activer : SSO_SHARED_SECRET (le même que dans Dashy), SSO_DASHY_URL et PUBLIC_ORIGIN dans l\'environnement du conteneur (docs/DEPLOIEMENT.md).') },
+            text: t('Désactivée. Pour l\'activer : SSO_SHARED_SECRET (le même que dans Dashy), SSO_DASHY_URL et PUBLIC_ORIGIN dans l\'environnement du conteneur (docs/DEPLOYMENT.md).') },
         s.secretsEncrypted
           ? { type: 'notice', tone: 'success', title: t('Secrets'), text: t('Clés des fournisseurs d\'IA et secrets de double authentification chiffrés avec CRAFTY_SECRET.') }
           : { type: 'notice', tone: 'warning', title: t('Secrets'),

@@ -1,12 +1,12 @@
 # syntax=docker/dockerfile:1
-# Image de Crafty (craft-host) pour Coolify : voir docs/DEPLOIEMENT.md.
-# Les applications ne sont pas dans le dépôt : elles sont téléchargées au build depuis leurs releases GitHub, à la
-# version et au SHA-256 épinglés dans apps.json (scripts/vendor-install.mjs), puis précompressées en Brotli 11 + gzip
-# (scripts/precompress.mjs). Cette étape ne dépend que d'apps.json et de ses scripts : modifier le code ne la refait pas.
+# Crafty (craft-host) image for Coolify: see docs/DEPLOYMENT.md.
+# The apps are not in the repository: they are downloaded at build time from their GitHub releases, at the version and
+# SHA-256 pinned in apps.json (scripts/vendor-install.mjs), then precompressed in Brotli 7 + gzip
+# (scripts/precompress.mjs). That stage depends only on apps.json and its scripts: changing the code does not redo it.
 
 ARG NODE_IMAGE=node:24-bookworm-slim
 
-# ---- Dépendances de production (better-sqlite3 : binaire précompilé, sinon compilation) ----
+# ---- Production dependencies (better-sqlite3: prebuilt binary, otherwise compiled) ----
 FROM ${NODE_IMAGE} AS deps
 WORKDIR /app
 COPY package.json package-lock.json ./
@@ -15,15 +15,16 @@ RUN npm ci --omit=dev --no-audit --no-fund \
      && npm ci --omit=dev --no-audit --no-fund --build-from-source) \
  && npm cache clean --force
 
-# ---- Applications Craft : téléchargées, vérifiées, précompressées ----
+# ---- Craft apps: downloaded, verified, precompressed ----
 FROM ${NODE_IMAGE} AS vendor
 WORKDIR /app
-# Brotli 11 : environ 2 min de CPU par wasm de 60 Mo ; PRECOMPRESS_QUALITY=5 pour un essai rapide.
-ARG PRECOMPRESS_QUALITY=11
+# Brotli level: 7 = 6 s per 60 MB wasm (16.4 MB); 11 = more than 100 s (13.6 MB). The build cache can be emptied between two
+# deployments (Coolify's Docker cleanup): at level 11, compressing everything again took more than 10 min.
+ARG PRECOMPRESS_QUALITY=7
 COPY apps.json ./
 COPY src/static-rules.js src/
 COPY scripts/unzip.mjs scripts/vendor-lib.mjs scripts/vendor-install.mjs scripts/verify-vendor.mjs scripts/precompress.mjs scripts/
-# Caches de build (BuildKit) : un apps.json modifié ne retélécharge et ne recompresse que ce qui a changé.
+# Build caches (BuildKit): a modified apps.json only downloads and compresses again what has changed.
 RUN --mount=type=cache,target=/cache \
     mkdir -p /cache/vendor /cache/precompressed \
  && VENDOR_DIR=/cache/vendor node scripts/vendor-install.mjs \
@@ -38,7 +39,7 @@ RUN --mount=type=cache,target=/cache \
  && node -e "const m=require('./precompressed/manifest.json');for(const[k,v]of Object.entries(m)){for(const e of['br','gz'])if(v[e])console.log(k+'.'+e)}" \
     | while read -r f; do mkdir -p "precompressed/$(dirname "$f")" && cp "/cache/precompressed/$f" "precompressed/$f"; done
 
-# ---- Image finale ----
+# ---- Final image ----
 FROM ${NODE_IMAGE}
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
@@ -51,7 +52,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules node_modules
 COPY --from=vendor /app/vendor vendor
 COPY --from=vendor /app/precompressed precompressed
-COPY package.json apps.json server.js ./
+COPY package.json apps.json server.js LICENSE ./
 COPY src src
 COPY public public
 COPY scripts scripts

@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-// Usage : node scripts/precompress.mjs   (variables : PRECOMPRESS_QUALITY=11, PRECOMPRESS_JOBS=<cœurs>)
-// Précompresse au build (CLAUDE.md : Brotli 11 + gzip) les fichiers compressibles des applications installées dans
+// Usage : node scripts/precompress.mjs   (variables : PRECOMPRESS_QUALITY=7, PRECOMPRESS_JOBS=<cœurs>)
+// Précompresse au build (CLAUDE.md : Brotli 7 + gzip) les fichiers compressibles des applications installées dans
 // vendor/ (activées dans apps.json), dans precompressed/<slug>/<version>/<fichier>.br|.gz. vendor/ n'est pas touché.
 // precompressed/manifest.json donne pour chaque fichier sa taille et son ETag : le serveur ne sert la version
 // précompressée que si la taille du fichier d'origine est la même (src/static.js). Relancer ne refait que ce qui manque.
-// Mesuré : wasm de 61 Mo → environ 13 Mo en Brotli 11, environ 2 min de CPU par fichier.
+// Un fichier déjà compressé est gardé, quel que soit son niveau.
+// Mesuré (wasm de 61 Mo) : 16,4 Mo et 6 s de CPU au niveau 7 ; 15,8 Mo et 29 s au niveau 9 ; environ 13 Mo et 2 min au niveau 11.
 import { availableParallelism } from 'node:os';
 process.env.UV_THREADPOOL_SIZE ||= String(Math.max(4, availableParallelism())); // avant tout appel asynchrone
 
@@ -20,7 +21,7 @@ const { COMPRESSIBLE, etagOf } = await import('../src/static-rules.js');
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const VENDOR = process.env.VENDOR_DIR || join(ROOT, 'vendor');
 const OUT = process.env.PRECOMPRESSED_DIR || join(ROOT, 'precompressed');
-const QUALITY = Number(process.env.PRECOMPRESS_QUALITY || 11);
+const QUALITY = Number(process.env.PRECOMPRESS_QUALITY || 7);
 const JOBS = Number(process.env.PRECOMPRESS_JOBS || availableParallelism());
 const MIN_SIZE = 1024; // en dessous, la compression à la volée suffit
 const br = promisify(brotliCompress), gz = promisify(gzip);

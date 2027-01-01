@@ -1,16 +1,16 @@
-# Crafty en Docker Compose : essai local, ou modèle des réglages à reporter dans Coolify (docs/DEPLOIEMENT.md).
-#   docker compose up -d --build        → http://127.0.0.1:8787 (lié à la boucle locale seulement)
-#   PRECOMPRESS_QUALITY=5 docker compose build   → build d'essai rapide (Brotli 5 au lieu de 11)
+# Crafty with Docker Compose: local trial, or a template of the settings to copy into Coolify (docs/DEPLOYMENT.md).
+#   docker compose up -d --build        → http://127.0.0.1:8787 (bound to the loopback interface only)
+#   PRECOMPRESS_QUALITY=11 docker compose build   → files about 17% smaller, much longer build (Brotli 11 instead of 7)
 services:
   crafty:
     build:
       context: .
       args:
-        PRECOMPRESS_QUALITY: ${PRECOMPRESS_QUALITY:-11}
+        PRECOMPRESS_QUALITY: ${PRECOMPRESS_QUALITY:-7}
     image: crafty:latest
     container_name: crafty
     ports:
-      # Boucle locale par défaut : rien n'est exposé sans le décider. Dans Coolify, c'est Traefik qui publie.
+      # Loopback by default: nothing is exposed unless you decide to. In Coolify, Traefik is what publishes the service.
       - "${CRAFTY_BIND:-127.0.0.1}:8787:8787"
     volumes:
       - crafty-data:/data
@@ -19,7 +19,7 @@ services:
         required: false
     environment:
       NODE_ENV: production
-      # Derrière Cloudflare + Traefik : à régler puis vérifier (docs/DEPLOIEMENT.md, « Adresse IP réelle »).
+      # Behind Cloudflare + Traefik: to be set, then verified (docs/DEPLOYMENT.md, "Real IP address").
       TRUST_PROXY: ${TRUST_PROXY:-false}
       COOKIE_SECURE: ${COOKIE_SECURE:-0}
     restart: unless-stopped

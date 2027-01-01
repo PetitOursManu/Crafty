@@ -1,323 +1,334 @@
-# craft-host : héberger les applications Craft (ArtCraft) sur mon VPS
+# craft-host: hosting the Craft (ArtCraft) apps on my VPS
 
-## But
+## Purpose
 
-Un service Node/Express qui sert plusieurs applications web du catalogue Craft
-(https://getartcraft.com/apps) avec une connexion par utilisateur et un stockage
-des fichiers sur le serveur. Déploiement : VPS Coolify + Traefik, sur mon domaine personnel
-(jamais écrit dans le dépôt, qui est public : `crafty.example.com` dans la doc). Je suis administrateur systèmes et réseaux : je lis le code et les
-commandes, inutile de tout expliquer, mais dis-moi clairement ce qui est vérifié et ce qui ne l'est pas.
+A Node/Express service that serves several web apps from the Craft catalog
+(https://getartcraft.com/apps) with a sign-in per user and file storage
+on the server. Deployment: Coolify + Traefik VPS, on my personal domain
+(never written in the repository, which is public: `crafty.example.com` in the docs). I am a systems and network
+administrator: I read the code and the commands, no need to explain everything, but tell me clearly what is verified and
+what is not.
 
-## Fichiers du dossier
+## Files in the folder
 
-- `CLAUDE.md` (ce fichier) : décisions et règles.
-- `PLAN.md` : le plan détaillé (architecture, reprise de Mocky, API fichiers, sécurité, phases, risques, sources).
-- `PHASE0.md` : la mission du prototype (terminée).
-- `FINDINGS.md` : constats de la phase 0 (PdfCraft 0.21.1, WordCraft 0.18.1). Quand il contredit `PLAN.md` ou ce fichier, il a raison.
-- `README.md` : démarrage local. `docs/DEPLOIEMENT.md` : Coolify, adresse IP réelle, sauvegarde, mise à jour, fail2ban, comptes,
-  double authentification, SSO (avec ce qui est vérifié et ce qui ne l'est pas).
-- Déploiement : `Dockerfile` (applications téléchargées au build à la version et au SHA-256 d'`apps.json`, précompressées),
-  `docker-compose.yml` (essai local, lié à 127.0.0.1), `.env.example`, `deploy/fail2ban/` (filtre et prison).
-- Serveur : `server.js` (point d'entrée) et `src/` : `app.js` (assemblage, pages, accès aux applications), `auth.js` (comptes,
-  sessions, verrouillage), `files.js` (dossiers, fichiers, versions, quotas), `admin.js`, `static.js` (MIME, compression, CSP),
-  `db.js` (schéma SQLite), `log.js` (journal fail2ban + audit, rotation), `static-rules.js` (MIME, ETag, extensions compressibles),
-  `backup.js` (instantanés de la base), `secrets.js` (chiffrement par `CRAFTY_SECRET`), `totp.js` + `twofactor.js` (double authentification),
-  `sso.js` (Dashy), `storage.js` (stockages externes) + `storage-webdav.js`, `storage-gdrive.js`, `storage-local.js`, `net.js` (requêtes sortantes, garde SSRF), `kosmy-board.js` (connexion avec Kosmy Board, OpenID Connect), `kosmy-admin.js` (admin dans Kosmy Board), `kosmy-users.js` (utilisateurs gérés par Kosmy Board). Données dans `DATA_DIR` (défaut `./data`, ignoré par git).
-- Logo : source `assets/crafty-logo-source.webp`, déclinaisons dans `public/brand/` (favicon, icônes, manifeste web).
-- Icônes d'applications (12/12/2026, affichées par `appTile` de `ui.js` partout où il y avait une tuile à lettre) : planche source `assets/app-icons-source.webp`,
-  découpée par `scripts/decouper-icones.py` (Python + Pillow + numpy, seule exception aux outils Node) en
-  `public/img/apps/<slug>.png` (256 px, transparents, mêmes marges) ; ombre portée en CSS : classe `.app-icon` de `ui.css`.
-  Logo de Google Drive (stockages externes) : `public/img/gdrive.svg`.
-- Interface (`public/`) : `intercept.js` (interceptions dans l'iframe), `login.*`, `index.html` + `explorer.*` (accueil = applications et
-  fichiers récents ; vues Mes fichiers, Favoris, Récents, Corbeille), `shell.js` (barre latérale, menu des réglages), `settings.*` (Paramètres du
-  compte ; `settings.css` sert aussi à l'administration), `settings-ui.js` (panneaux, interrupteurs, champs communs aux réglages),
-  `import.*` (page `/import` : fichier reçu d'une autre application par `postMessage`, voir README), `host.*` (page hôte de production ; journal et outils seulement pour un admin avec `?debug`), `storages.js` (stockages externes : liens de la barre latérale, ajout, gestion), `admin.*` (avec `admin-sso.js`, `admin-storage.js`,
-  `admin-ai.js`, `admin-system.js`), `ui.*` (composants
-  communs), `theme.js` (thème clair par défaut, avant le premier affichage).
-- Outils : `scripts/fetch-app.mjs` (+ `unzip.mjs`, `vendor-lib.mjs`, `verify-vendor.mjs`), `vendor-install.mjs` (applications épinglées, build),
-  `precompress.mjs` (Brotli 11 + gzip → `precompressed/`), `update-app.mjs` (mise à jour testée d'une application), `accounts.mjs`
-  (comptes en ligne de commande), `backup.mjs` (instantané, liste, restauration), `scrypt-bench.mjs`, `make-samples.mjs`, `pw.mjs` (Playwright).
-  Tests : `test/` (`npm test`, serveur sur fausses applications), `e2e/` (`npm run test:e2e`, vraies applications dans Chrome).
+- `CLAUDE.md` (this file): decisions and rules.
+- `PLAN.md`: the detailed plan (architecture, reuse from Mocky, file API, security, phases, risks, sources).
+- `PHASE0.md`: the prototype's brief (finished).
+- `FINDINGS.md`: findings from phase 0 (PdfCraft 0.21.1, WordCraft 0.18.1). When it contradicts `PLAN.md` or this file, it is right.
+- `README.md`: running locally. `docs/DEPLOYMENT.md`: Coolify, real IP address, backup, update, fail2ban, accounts,
+  two-factor authentication, SSO (with what is verified and what is not). `LICENSE`: MIT. README screenshots (English interface): `docs/screenshots/`.
+- Deployment: `Dockerfile` (apps downloaded at build time at the version and SHA-256 in `apps.json`, precompressed),
+  `docker-compose.yml` (local trial, bound to 127.0.0.1), `.env.example`, `deploy/fail2ban/` (filter and jail).
+- Server: `server.js` (entry point) and `src/`: `app.js` (assembly, pages, access to apps), `auth.js` (accounts,
+  sessions, lockout), `files.js` (folders, files, versions, quotas), `admin.js`, `static.js` (MIME, compression, CSP),
+  `db.js` (SQLite schema), `log.js` (fail2ban log + audit, rotation), `static-rules.js` (MIME, ETag, compressible extensions),
+  `backup.js` (database snapshots), `secrets.js` (encryption with `CRAFTY_SECRET`), `totp.js` + `twofactor.js` (two-factor authentication),
+  `sso.js` (Dashy), `storage.js` (external storage) + `storage-webdav.js`, `storage-gdrive.js`, `storage-local.js`,
+  `net.js` (outgoing requests, SSRF guard), `kosmy-board.js` (sign-in with Kosmy Board, OpenID Connect), `kosmy-admin.js`
+  (admin inside Kosmy Board), `kosmy-users.js` (users managed by Kosmy Board). Data in `DATA_DIR` (default `./data`, ignored by git).
+- Logo: source `assets/crafty-logo-source.webp`, variants in `public/brand/` (favicon, icons, web manifest).
+- App icons (2026-12-12, displayed by `appTile` in `ui.js` everywhere there used to be a letter tile): source sheet
+  `assets/app-icons-source.webp`, cut up by `scripts/decouper-icones.py` (Python + Pillow + numpy, the only exception to the Node tools) into
+  `public/img/apps/<slug>.png` (256 px, transparent, same margins); drop shadow in CSS: class `.app-icon` in `ui.css`.
+  Google Drive logo (external storage): `public/img/gdrive.svg`.
+- Interface (`public/`): `intercept.js` (interceptions inside the iframe), `login.*`, `index.html` + `explorer.*` (home page = apps and
+  recent files; views My files, Favorites, Recent files, Trash), `shell.js` (sidebar, settings menu), `settings.*` (account
+  Settings; `settings.css` is also used by the administration), `settings-ui.js` (panels, toggles, fields shared by the settings),
+  `import.*` (page `/import`: file received from another application through `postMessage`, see README), `host.*` (production host page;
+  log and tools only for an admin with `?debug`), `storages.js` (external storage: sidebar links, adding, managing),
+  `admin.*` (with `admin-sso.js`, `admin-storage.js`, `admin-ai.js`, `admin-system.js`), `ui.*` (shared
+  components), `theme.js` (light theme by default, before the first paint).
+- Tools: `scripts/fetch-app.mjs` (+ `unzip.mjs`, `vendor-lib.mjs`, `verify-vendor.mjs`), `vendor-install.mjs` (pinned apps, build),
+  `precompress.mjs` (Brotli 7 + gzip → `precompressed/`), `update-app.mjs` (tested update of an app), `accounts.mjs`
+  (accounts from the command line), `backup.mjs` (snapshot, list, restore), `scrypt-bench.mjs`, `make-samples.mjs`, `pw.mjs` (Playwright).
+  Tests: `test/` (`npm test`, server on fake apps), `e2e/` (`npm run test:e2e`, real apps in Chrome).
 
-Distingue toujours « vérifié » (exécuté) de « lu dans la doc ». Ce que la phase 0 a vérifié est marqué comme tel ;
-le reste de `PLAN.md` vient de lectures.
+Always distinguish "verified" (executed) from "read in the docs". What phase 0 verified is marked as such;
+the rest of `PLAN.md` comes from reading.
 
-## Décision d'architecture (à ne pas remettre en cause sans me demander)
+## Architecture decision (not to be questioned without asking me)
 
-- **Aucun fork du code Rust.** Chaque application est le zip web officiel de sa release GitHub
-  (`storytold/<app>`, fichier `<app>-web-<version>.zip`), décompressé dans
-  `vendor/<slug>/<version>/` et **jamais modifié**. Versions épinglées dans `apps.json`.
-- **Une seule origine.** Les applications sont servies sous `/apps/<slug>/` et chargées dans une
-  iframe de même origine avec `?host=parent` (ou, décision du 14/11/2026, en **mode interception** pour celles sans pont : voir plus bas). Le pont n'écoute que la fenêtre parente de même
-  origine : pas de sous-domaine par application.
-- **Le serveur n'exécute aucune application.** Tout tourne dans le navigateur ; le serveur
-  authentifie, stocke les fichiers et sert les fichiers statiques.
-- Les fichiers de `vendor/` sont des données non fiables : on ne les exécute pas côté serveur,
-  on ne les modifie pas, on ne les lit que pour les servir.
+- **No fork of the Rust code.** Each app is the official web zip from its GitHub release
+  (`storytold/<app>`, file `<app>-web-<version>.zip`), unzipped into
+  `vendor/<slug>/<version>/` and **never modified**. Versions pinned in `apps.json`.
+- **A single origin.** The apps are served under `/apps/<slug>/` and loaded in a
+  same-origin iframe with `?host=parent` (or, decision of 2026-11-14, in **intercept mode** for those without a bridge: see below).
+  The bridge only listens to the same-origin parent window: no subdomain per app.
+- **The server does not run any app.** Everything runs in the browser; the server
+  authenticates, stores the files and serves the static files.
+- The files in `vendor/` are untrusted data: we do not execute them on the server side,
+  we do not modify them, we only read them to serve them.
 
-## Contrat de messages (craft-web-host, commun à toutes les applications)
+## Message contract (craft-web-host, common to all apps)
 
-Source : https://github.com/storytold/craft-libs/blob/main/crates/web-host/README.md
+Source: https://github.com/storytold/craft-libs/blob/main/crates/web-host/README.md
 
-Avec `?host=parent`, un message est un objet `{ type: "<app>:<kind>", ...champs }` envoyé par
-`postMessage` de même origine ; `bytes` est un `ArrayBuffer` transféré.
+With `?host=parent`, a message is an object `{ type: "<app>:<kind>", ...fields }` sent by
+same-origin `postMessage`; `bytes` is a transferred `ArrayBuffer`.
 
-| Kind | Sens | Champs | Rôle |
+| Kind | Direction | Fields | Role |
 |---|---|---|---|
-| `ready` | app → hôte | `version`, `appVersion?`, `file?` | l'application peut recevoir un document ; `file: true` = elle lit un `Blob` par tranches |
-| `host` | hôte → app | `version`, `handoff?` | ce que l'hôte gère |
-| `open` | hôte → app | `name`, et `bytes` ou `file` + `size` | ouvrir un document |
-| `save` | app → hôte | `name`, `bytes`, `id?`, `saveAs?` | Enregistrer / Enregistrer sous / Exporter : l'hôte stocke |
-| `saved` | hôte → app | `id` | la sauvegarde `id` est stockée, l'application efface « modifié » |
-| `dirty` | app → hôte | `dirty` | modifications non enregistrées |
-| `failed` | app → hôte | `error`, `id?` | un document ou une sauvegarde n'a pas pu être pris |
-| `handoff` | app → hôte | `name`, et `bytes` ou `file` + `size` | ce fichier relève d'une autre application |
-| `handoff-done` | hôte → app | `name`, `app` | l'hôte l'a donné à l'application qui l'édite |
+| `ready` | app → host | `version`, `appVersion?`, `file?` | the app can receive a document; `file: true` = it reads a `Blob` in slices |
+| `host` | host → app | `version`, `handoff?` | what the host handles |
+| `open` | host → app | `name`, and `bytes` or `file` + `size` | open a document |
+| `save` | app → host | `name`, `bytes`, `id?`, `saveAs?` | Save / Save as / Export: the host stores |
+| `saved` | host → app | `id` | the save `id` is stored, the app clears "modified" |
+| `dirty` | app → host | `dirty` | unsaved changes |
+| `failed` | app → host | `error`, `id?` | a document or a save could not be taken |
+| `handoff` | app → host | `name`, and `bytes` or `file` + `size` | this file belongs to another app |
+| `handoff-done` | host → app | `name`, `app` | the host gave it to the app that edits it |
 
-Règles : l'hôte vérifie `event.origin === location.origin` et `event.source === iframe.contentWindow`.
-L'hôte ne répond `saved` que pour un `save` qui porte un `id`. Une `version` inconnue se traite
-comme `"1"`. Limite d'ouverture côté application : 512 Mio, nom coupé à 255 caractères.
+Rules: the host checks `event.origin === location.origin` and `event.source === iframe.contentWindow`.
+The host only answers `saved` for a `save` that carries an `id`. An unknown `version` is treated
+as `"1"`. Open limit on the app side: 512 MiB, name cut at 255 characters.
 
-**Comportement réel vérifié en phase 0 (PdfCraft 0.21.1, WordCraft 0.18.1)**, à relire à chaque mise à jour :
+**Real behavior verified in phase 0 (PdfCraft 0.21.1, WordCraft 0.18.1)**, to be reread at every update:
 
-- `ready` : `version:"1"`, `appVersion`, `file:false` → toujours envoyer `bytes`, jamais de `Blob`.
-- `save` ne porte **jamais d'`id`** : pas de `saved`, et l'application passe à `dirty:false` dès le `save` envoyé,
-  même si le stockage échoue. **L'hôte tient son propre état « non enregistré »** (dernier `save` non stocké).
-- `failed` n'est jamais envoyé pour un fichier refusé : valider le fichier côté serveur avant l'`open`.
-- `handoff` jamais émis.
-- Exports PdfCraft (Word, texte, image…) = téléchargements du navigateur, hors de l'hôte. Exports WordCraft = `save`.
+- `ready`: `version:"1"`, `appVersion`, `file:false` → always send `bytes`, never a `Blob`.
+- `save` **never carries an `id`**: no `saved`, and the app switches to `dirty:false` as soon as the `save` is sent,
+  even if the storage fails. **The host keeps its own "unsaved" state** (last `save` not stored).
+- `failed` is never sent for a rejected file: validate the file on the server side before the `open`.
+- `handoff` never emitted.
+- PdfCraft exports (Word, text, image…) = browser downloads, outside the host. WordCraft exports = `save`.
 
-`?control` ajoute `window.<app>` (crate `craft-web-api`) : tout script de la même origine peut piloter
-l'application. **Décision du 14/11/2026 : la page hôte l'active toujours**, pour la sauvegarde automatique et le thème
-du compte (risque accepté : les applications partagent déjà l'origine du site). WordCraft expose `window.wordcraft`
-de toute façon. `execute("file.save")` enregistre sans boîte de dialogue ni perte de sélection (vérifié), mais un
-onglet masqué ne répond qu'une fois visible. Thème : `view.theme.<light|dark|system>` (PdfCraft),
-`view.interfaceTheme {value}` (WordCraft, refusé tant qu'aucun document n'est ouvert) ; l'iframe ignore `color-scheme`.
-PdfCraft ouvre un second document reçu par `open` dans un onglet en arrière-plan.
+`?control` adds `window.<app>` (crate `craft-web-api`): any script of the same origin can drive
+the app. **Decision of 2026-11-14: the host page always enables it**, for autosave and the account's
+theme (accepted risk: the apps already share the site's origin). WordCraft exposes `window.wordcraft`
+in any case. `execute("file.save")` saves with no dialog and no loss of selection (verified), but a
+hidden tab only answers once it is visible. Theme: `view.theme.<light|dark|system>` (PdfCraft),
+`view.interfaceTheme {value}` (WordCraft, refused as long as no document is open); the iframe ignores `color-scheme`.
+PdfCraft opens a second document received through `open` in a background tab.
 
-**Boîte « Ouvrir » des applications (vérifié le 14/11/2026)** : les deux applications l'ouvrent par `click()` sur un
-`<input type="file">` (bibliothèque `rfd`), avec leurs formats dans `accept`. La page hôte remplace ce `click()` sur la
-fenêtre de l'iframe (même origine ; aucun fichier de `vendor/` modifié) : le sélecteur Crafty s'ouvre, et les fichiers
-choisis ou importés sont remis à l'élément (`DataTransfer` + `change` ; Annuler → `cancel`). Vaut aussi pour « Insérer des
-pages », « Images », etc. `rfd` insère un `<style>` constant : son empreinte est autorisée dans `src/static.js`
-(`RUNTIME_STYLES`). Formats dans `apps.json` : `extensions` (édités et enregistrés) et `imports` (seulement ouverts),
-relevés dans ces `accept`. Un fichier d'un format que l'application ne lit pas n'est jamais envoyé : la page hôte ne
-charge pas l'application et propose celles qui le lisent.
+**The apps' "Open" dialog (verified on 2026-11-14)**: both apps open it with a `click()` on an
+`<input type="file">` (library `rfd`), with their formats in `accept`. The host page replaces this `click()` on the
+iframe's window (same origin; no file in `vendor/` modified): the Crafty picker opens, and the files
+chosen or imported are handed to the element (`DataTransfer` + `change`; Cancel → `cancel`). Also applies to "Insert
+pages", "Images", etc. `rfd` inserts a constant `<style>`: its hash is allowed in `src/static.js`
+(`RUNTIME_STYLES`). Formats in `apps.json`: `extensions` (edited and saved) and `imports` (only opened),
+taken from these `accept` values. A file in a format the app does not read is never sent: the host page does not
+load the app and offers the ones that read it.
 
-## Exigences serveur pour les fichiers statiques (README de chaque application)
+## Server requirements for static files (README of each app)
 
-- `.wasm` en `application/wasm`, `.js` en `text/javascript`.
-- Compression : **précompresser au build** (Brotli 11 + gzip). Mesuré : wasm de 61 Mo → 13,1 à 13,7 Mo en Brotli 11
-  (environ 2 min de CPU par fichier), 16 Mo en Brotli 9 à la volée (6 à 8 s de CPU au premier appel). La doc
-  (« 13 MB, 5 MB compressé ») est fausse pour ces versions. Modèles OCR `.onnx` (12 Mo) : incompressibles.
-- Fichiers au nom haché : `Cache-Control: public, max-age=31536000, immutable`. `index.html` : `no-cache`.
-  Fichiers non hachés (modèles OCR) : `no-cache` avec `ETag`.
-- **404 pour les fichiers absents, pas de repli vers `index.html`.**
-- HTTPS en production (WebGPU et presse-papiers). Pas d'en-têtes COOP/COEP nécessaires.
-- CSP vérifiée (OCR compris) : `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' '<sha256 du script en ligne>';
-  style-src 'self' '<sha256 du style en ligne>'; worker-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self';
+- `.wasm` as `application/wasm`, `.js` as `text/javascript`.
+- Compression: **precompress at build time** (Brotli 7 + gzip; 11 until 2026-12-31, abandoned: more than 10 min as soon as the build
+  cache is lost, which is what Coolify's Docker cleanup does). Measured, 61 MB wasm: 16.4 MB and 6 s of CPU at level 7, 15.8 MB and 29 s at
+  level 9, 13.1 to 13.7 MB and about 2 min at level 11. On the fly (without a build): Brotli 9. The docs
+  ("13 MB, 5 MB compressed") are wrong for these versions. OCR models `.onnx` (12 MB): incompressible.
+- Files with a hashed name: `Cache-Control: public, max-age=31536000, immutable`. `index.html`: `no-cache`.
+  Non-hashed files (OCR models): `no-cache` with `ETag`.
+- **404 for missing files, no fallback to `index.html`.**
+- HTTPS in production (WebGPU and clipboard). No COOP/COEP headers needed.
+- Verified CSP (OCR included): `default-src 'none'; script-src 'self' 'wasm-unsafe-eval' '<sha256 of the inline script>';
+  style-src 'self' '<sha256 of the inline style>'; worker-src 'self'; img-src 'self'; connect-src 'self'; font-src 'self';
   frame-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'self'`.
-  Les empreintes changent à chaque version : le serveur les calcule depuis `index.html`. Pas de Trusted Types (casse l'OCR).
-- Drapeaux d'URL de rendu : `?webgl` (forcer WebGL2), `?cpu` (chemin CPU, PdfCraft seulement). Sans GPU, repli logiciel vérifié.
+  The hashes change with every version: the server computes them from `index.html`. No Trusted Types (breaks OCR).
+- Rendering URL flags: `?webgl` (force WebGL2), `?cpu` (CPU path, PdfCraft only). Without a GPU, software fallback verified.
 
-## Règles pour les phases suivantes (à respecter dès le prototype quand c'est pertinent)
+## Rules for the following phases (to be followed from the prototype on when relevant)
 
-- **Fichiers** : sur disque sous un UUID, le nom affiché vit en base. Propriétaire vérifié à chaque appel
-  (404, pas 403). Validation du type par application (liste d'extensions dans le registre). Quota par
-  utilisateur suivi en base. Écriture atomique (fichier temporaire puis renommage). Versions conservées.
-- **Authentification** : reprendre les motifs de `PetitOursManu/Mocky` (`server/index.js`, `server/auth-lockout.js`,
-  `server/storage-quota.js`) avec 6 corrections :
-  1. `crypto.scrypt` asynchrone et coût plus élevé (régler pour environ 100 ms sur le VPS), pas `scryptSync` ;
-  2. comparer toujours contre un faux hachage quand le nom d'utilisateur n'existe pas (pas de différence de temps) ;
-  3. stocker l'empreinte SHA-256 des jetons de session, pas le jeton ;
-  4. `TRUST_PROXY` réglé pour Cloudflare + Traefik et vérifié avec un vrai essai (sinon la limite par IP est commune à tous) ;
-  5. contrôle `Origin` / `Sec-Fetch-Site` sur toute requête qui modifie des données, jamais d'état modifié en `GET` ;
-  6. une CSP, testée.
-- Données : SQLite (`better-sqlite3`) pour comptes, sessions, métadonnées.
-- Accès : le premier compte devient admin ; l'admin ouvre ou non l'inscription publique et le mode invité (sans stockage :
-  « Enregistrer » télécharge). Chaque compte a toutes les applications par défaut, ou une liste choisie par l'admin.
-  Une application non autorisée répond 404, comme un fichier d'autrui.
-- Fichiers : un enregistrement = une nouvelle version du même fichier (pas un nouveau fichier) ; un contenu identique à la
-  version courante n'en crée pas ; « Enregistrer sous » et le premier enregistrement d'un nouveau document demandent le nom ;
-  un export d'un autre format va à côté, en demandant avant de remplacer. Un `save` dont le nom diffère du document ouvert
-  (autre document ouvert dans l'application elle-même) n'écrase jamais le fichier : « Enregistrer sous ».
-- Sauvegarde automatique : après `autosave_seconds` (réglage admin, 30 s par défaut, 0 = désactivée) suivant un `dirty:true`,
-  documents déjà stockés seulement. Les sauvegardes automatiques successives remplacent une seule version « auto » ;
-  seuls les enregistrements explicites ajoutent des versions.
-- Réglages des applications par compte : la page hôte remet dans le `localStorage` les `prefKeys` du compte (table `prefs`)
-  avant de charger l'application et renvoie les clés modifiées (10 s, arrière-plan, sortie) ; déconnexion = clés effacées ;
-  jamais les réglages d'un autre compte (marqueur `craft-prefs-sync`). Les applications écrivent leurs réglages ~30 s après.
-- Données des applications par compte (décision du 15/11/2026) : ce qu'une application garde dans le navigateur au-delà des
-  réglages (`data` dans `apps.json` : clés `local`, bases `idb`, fichiers `opfs` avec « dossier/ » et « début* », `clear` = effacé sans
-  être copié) suit le compte : instantané opaque par compte et par application (`DATA_DIR/appdata/`, table `app_data`, compté dans
-  le quota, 512 Mio au plus), remis avant le chargement, renvoyé toutes les 30 s / en arrière-plan / après chaque enregistrement
-  s'il a changé ; données d'un autre compte effacées avant tout chargement (marqueur `craft-data-sync`) ; déconnexion = dernier envoi
-  puis effacement (gardées si l'envoi échoue). Relevé par application dans `FINDINGS.md`.
-- Assistant IA (décision du 15/11/2026, `src/ai.js`, `public/agent.js`) : bouton « Assistant » sur l'accueil et dans la barre de chaque
-  application. Le serveur relaie vers un fournisseur au dialecte OpenAI (/chat/completions avec outils) : OpenRouter, OpenAI,
-  Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, Ollama, compatible (presets repris de Mocky) ; par fournisseur : adresse, clé
-  (chiffrée si `CRAFTY_SECRET`, jamais renvoyée au navigateur), modèle, effort (auto/off/low/medium/high, traduit comme dans Mocky).
-  L'admin active l'assistant, choisit les comptes (admins toujours), le fournisseur par défaut, les limites (échanges/heure, étapes) ;
-  l'utilisateur choisit parmi les fournisseurs prêts. Les outils s'exécutent dans la page (accueil : `explorer-agent.js` ; application :
-  `host-agent.js`, commandes de `window.<app>`) ; message système composé par le serveur ; suppressions confirmées par un clic ;
-  applications sans API : agent limité (enregistrer, renommer, répondre). Conversations non stockées ; consommation par compte
+- **Files**: on disk under a UUID, the displayed name lives in the database. Owner checked on every call
+  (404, not 403). Type validation per app (list of extensions in the registry). Quota per
+  user tracked in the database. Atomic write (temporary file then rename). Versions kept.
+- **Authentication**: reuse the patterns of `PetitOursManu/Mocky` (`server/index.js`, `server/auth-lockout.js`,
+  `server/storage-quota.js`) with 6 corrections:
+  1. asynchronous `crypto.scrypt` and a higher cost (tune for about 100 ms on the VPS), not `scryptSync`;
+  2. always compare against a fake hash when the username does not exist (no timing difference);
+  3. store the SHA-256 hash of session tokens, not the token;
+  4. `TRUST_PROXY` set for Cloudflare + Traefik and verified with a real test (otherwise the per-IP limit is shared by everyone);
+  5. `Origin` / `Sec-Fetch-Site` check on every request that modifies data, never state modified in a `GET`;
+  6. a CSP, tested.
+- Data: SQLite (`better-sqlite3`) for accounts, sessions, metadata.
+- Access: the first account becomes admin; the admin decides whether to open public sign-up and guest mode (without storage:
+  "Save" downloads). Each account has all apps by default, or a list chosen by the admin.
+  An app that is not allowed answers 404, like someone else's file.
+- Files: a save = a new version of the same file (not a new file); content identical to the
+  current version does not create one; "Save as" and the first save of a new document ask for the name;
+  an export to another format goes next to it, asking before replacing. A `save` whose name differs from the open document
+  (another document opened in the app itself) never overwrites the file: "Save as".
+- Autosave: after `autosave_seconds` (admin setting, 30 s by default, 0 = disabled) following a `dirty:true`,
+  already stored documents only. Successive autosaves replace a single "auto" version;
+  only explicit saves add versions.
+- App settings per account: the host page puts the account's `prefKeys` (table `prefs`) back into `localStorage`
+  before loading the app and sends back the modified keys (10 s, background, exit); sign-out = keys erased;
+  never another account's settings (marker `craft-prefs-sync`). The apps write their settings ~30 s later.
+- App data per account (decision of 2026-11-15): what an app keeps in the browser beyond the
+  settings (`data` in `apps.json`: `local` keys, `idb` databases, `opfs` files with "folder/" and "prefix*", `clear` = erased without
+  being copied) follows the account: opaque snapshot per account and per app (`DATA_DIR/appdata/`, table `app_data`, counted in
+  the quota, 512 MiB at most), put back before loading, sent back every 30 s / in the background / after each save
+  if it has changed; another account's data erased before any loading (marker `craft-data-sync`); sign-out = last upload
+  then erasure (kept if the upload fails). Inventory per app in `FINDINGS.md`.
+- AI assistant (decision of 2026-11-15, `src/ai.js`, `public/agent.js`): "Assistant" button on the home page and in the bar of each
+  app. The server relays to a provider that speaks the OpenAI dialect (/chat/completions with tools): OpenRouter, OpenAI,
+  Anthropic, Gemini, Mistral, DeepSeek, xAI, Groq, Ollama, compatible (presets taken from Mocky); per provider: address, key
+  (encrypted if `CRAFTY_SECRET`, never sent back to the browser), model, effort (auto/off/low/medium/high, translated as in Mocky).
+  The admin enables the assistant, chooses the accounts (admins always), the default provider, the limits (exchanges/hour, steps);
+  the user chooses among the providers that are ready. The tools run in the page (home page: `explorer-agent.js`; app:
+  `host-agent.js`, commands of `window.<app>`); system message composed by the server; deletions confirmed by a click;
+  apps without an API: limited agent (save, rename, answer). Conversations not stored; usage per account
   (table `ai_usage`).
-- Outils de la barre du haut par application : `tools` dans `apps.json` : `calculator`, `converter` (unités), `colors` (bouton « Pipette » : HEX/RVB/TSL/CMJN,
-  pipette EyeDropper, contraste) ; un seul panneau ouvert ; rien n'est envoyé au serveur.
-- Corbeille (15/11/2026) : supprimer = `deleted_at` (+ `trash_root` pour l'entrée choisie ; le contenu d'un dossier part et revient
-  avec lui) ; noms uniques seulement hors corbeille (index partiels) ; restauration à sa place, sinon à la racine, nom changé si pris ;
-  effacement définitif à la main ou après `trash_days` (réglage admin, 30 j, 0 = pas de corbeille) ; compte dans le quota.
-  L'accueil supprime sans confirmation avec « Annuler » ; l'assistant demande toujours confirmation.
-- Favoris et récents (tables `favorites`, `recents`) : vues de la barre latérale et de l'accueil (`/api/quick?limit=`) ; un fichier ouvert ou enregistré dans une
-  application devient récent.
-- Partage (`src/shares.js`) : lien `/s/<jeton>` vers la version courante d'un fichier, sans compte ; jeton montré une fois (base :
-  SHA-256), expiration (1 h à sans limite), révocable, coupé par la corbeille, un compte désactivé ou `sharing_enabled` ; aperçu en
-  ligne seulement pour images, PDF et texte (jamais HTML ni SVG), en-têtes noindex / no-referrer / CSP sandbox ; débit limité.
-- Miniatures (`/api/files/:id/thumb`, version courante) : images faites par l'accueil ; documents rendus par l'application
-  (`control.thumb` : DeckCraft `file.render`, CadCraft `preview`, VectorCraft `document.serialize` png). La copie directe du canvas
-  WebGPU donne une image vide (vérifié) et `screenshot()` capture toute l'interface : pas de miniature pour les autres.
-- Couleurs des applications : fond de leur icône officielle (getartcraft.com), mesuré ; jamais inventées. Elles servent encore aux
-  types de fichiers et à la tuile à lettre d'une application sans icône dans `public/img/apps/`.
-- Icônes des applications (décision du 12/12/2026) : celles de `public/img/apps/` (planche fournie, voir « Fichiers »), à la place
-  des tuiles à lettre ; `--s` = largeur visible (56 px accueil, 50 px téléphone, 30 px barre, 18 px menus).
-- Direction artistique (refonte du 31/12/2026, d'après une image fournie par l'utilisateur ; remplace celle du 16/11/2026) : jetons en
-  tête de `public/ui.css` (fond crème `#fef9f6`, barre latérale pêche `#ffefea`, accent terre cuite `#b9532f`, encre brune `#33211b` ;
-  sombre brun). Pages à plat : ni aurore, ni verre, ni dégradé, ni animation d'ambiance ; la couleur vient des icônes des applications.
-  **Le logo et les icônes restent ceux de Crafty** (pas ceux de l'image). `--accent-deco` : jauges et icônes, jamais du texte ; contraste
-  des textes 4,5 au moins, dans les deux thèmes. `prefers-reduced-motion` coupe toute animation. CSP : pas d'attribut `style` ni
-  d'image `data:` (CSSOM et fichiers de `public/img/`).
-- Navigation (31/12/2026) : barre latérale (tiroir sous 960 px) sur l'accueil, Paramètres et Administration. Une adresse par vue : `/`,
-  `/?folder=<id|root>`, `/?favorites=1`, `/?recent=1`, `/?trash=1`. La recherche de l'accueil couvre les applications et tous les dossiers
-  (`GET /api/search?q=`, fonction SQL `fold` : sans casse ni accents, hors corbeille et hors stockages externes) ; ailleurs elle filtre la liste.
-- Rangement des réglages (31/12/2026, sections déclarées dans `public/shell.js`) : `/settings.html` = compte (`account`, `appearance`,
-  `security`, `storages`) ; `/admin.html` = Personnes (`users`, `access`, `sso`), Contenu (`files`, `storage`, `ai`), Serveur (`system`,
-  `audit`), même menu à gauche. Règle : **interrupteurs, choix et cases s'enregistrent aussitôt ; les champs saisis avec le bouton
-  « Enregistrer » de leur panneau** (actif seulement s'il y a un changement). Le menu du compte ne garde que Paramètres, Administration,
-  Thème, Se déconnecter. Anciens liens gardés : `/admin.html#settings` → `access`, `/?storages=1` → Paramètres.
-- Langue (15/11/2026) : français ou anglais selon la langue du navigateur (`navigator.languages[0]` commence par `fr` →
-  français, sinon anglais). Le français est la source : `t('texte français {x}', { x })` (`public/i18n.js`), dictionnaires
-  `public/i18n/en-*.js` ; pages : `data-i18n` / `data-i18n-attr` traduits par `translateDom()` (`theme.js` masque la page
-  jusque-là). Serveur : `src/i18n.js` traduit le champ `error` des réponses selon `Accept-Language` (français sans en-tête ou
-  avec `*`, ce qu'envoie `fetch` de Node), textes exacts et motifs dans `src/i18n-en.js`. `test/i18n.test.js` vérifie que chaque
-  texte a sa traduction avec les mêmes variables : jamais de `t(\`…${x}…\`)`. Restent en français : journal `?debug`, textes
-  destinés au modèle d'IA (descriptions d'outils). Playwright : contexte `fr-FR` par défaut (`scripts/pw.mjs`).
-- Exploitation (17/11/2026) : sonde `/api/health` ; SIGTERM = arrêt propre ; keep-alive 95 s (> 90 s de Traefik) ; applications
-  précompressées au build et servies depuis le disque (`precompressed/manifest.json`, taille vérifiée), sinon compression à la
-  volée bornée par `STATIC_CACHE_MB` ; instantané de la base toutes les `BACKUP_EVERY_HOURS` h ; journal `auth.log` tourné à 5 Mo.
-- Interface versionnée (20/11/2026, `src/assets.js`) : derrière Cloudflare, une page neuve chargeait d'anciens `.js` (Cloudflare
-  les garde et impose 4 h au navigateur, pas au HTML). Le serveur ajoute `?v=<empreinte de public/>` aux `src`/`href` des pages et aux
-  `import` des modules ; à la version courante : `immutable`, sinon `no-cache`. Pas de `.js` chargé autrement dans `public/`.
-- Double authentification (17/11/2026) : TOTP (RFC 6238) chiffré par `CRAFTY_SECRET`, ticket de 5 min / 5 essais entre mot de passe
-  et code, code faux = échec de connexion (verrouillage, fail2ban), compteur non remis à zéro par le mot de passe seul, codes de
-  secours hachés à usage unique ; l'admin (ou `accounts.mjs reset-2fa`) la retire. QR code : `qrcode-generator` (seule dépendance ajoutée).
-- SSO Dashy (17/11/2026) : protocole de Mocky (HS256, 60 s, `aud` = `PUBLIC_ORIGIN`, `jti` unique), `state` vérifié par le serveur
-  (cookie `__Host-`), création de compte réglable (`sso_create_accounts`), liaison d'un compte existant, rôle fixé à la création.
-  Exception assumée à « pas d'état modifié en GET » : `/sso/dashy/callback`.
-- Connexion avec Kosmy Board (17/11/2026, `src/kosmy-board.js`, `public/admin-sso.js`) : client OpenID Connect du Board, convention
-  Kosmy `/auth/kosmy-board/login` (accepte `iss` et `target_link_uri` de même origine) et `/auth/kosmy-board/callback` (`iss` vérifié,
-  `client_secret_basic`). state, nonce et PKCE S256 gardés côté serveur (usage unique, 10 min) et liés au navigateur par un cookie ;
-  ID token vérifié sans dépendance (RS256 via `jwks_uri`, `iss`, `aud`, `exp`, `nonce`). Comptes reliés par `sub` (colonne
-  `users.kosmy_sub`), jamais par l'e-mail ; « Relier » en POST depuis le compte connecté, « Délier » avec le mot de passe ; création
-  automatique désactivée par défaut et toujours en simple utilisateur. Réglages en base (clé `kosmy_board`, secret scellé par
-  `CRAFTY_SECRET`, jamais renvoyé). Adresses publiques : `PUBLIC_ORIGIN`, sinon celle de la requête. Comme Dashy, la connexion par le
-  Board ne demande pas la double authentification de Crafty (le Board a la sienne). Exception GET : `/auth/kosmy-board/callback`.
-- Admin dans Kosmy Board (21/11/2026, `src/kosmy-admin.js`, protocole `kosmy.board-admin.v1`, docs/admin-api.md du Board) : le serveur
-  du Board appelle `/api/kosmy-board/admin[/{section}]` avec un jeton RS256 d'une requête (clés et réglages de la connexion unique ;
-  `typ` kb-admin+jwt, iss, aud, exp, htm, htu, jti à usage unique en mémoire), puis `sub` → compte relié, actif, administrateur.
-  Routes montées avant sessions, contrôle d'origine et traduction des erreurs ; pas de CORS. Les actions appellent les mêmes
-  fonctions que la page d'administration (`createAdmin` dans `admin.js`, `ai.js`, `kosmy-board.js`), journal noté `via: kosmy-board`.
-  Mot de passe provisoire tiré par le serveur et montré une fois (`reveal`). Depuis le Board : pas d'action sur son propre rôle, état,
-  mot de passe ou lien Kosmy, ni sur l'émetteur, l'identifiant ou le secret client. Textes : dictionnaires de `public/i18n/` + `BOARD_ADMIN`.
-- Utilisateurs gérés par Kosmy Board (23/11/2026, `src/kosmy-users.js`, protocole `kosmy.board-users.v1`, docs/users-api.md du Board) :
-  `GET /api/kosmy-board/users` (rôles admin/user, restrictions quota, toutes les applications, une case par application, assistant IA ;
-  comptes reliés), `PUT`/`DELETE /api/kosmy-board/users/{sub}`. Même jeton et même `authenticate` que l'admin dans le Board. Les
-  changements passent par `createAdmin.updateUser` et `ai.updateConfig` (même journal, `via: kosmy-board`). Compte créé sans mot de
-  passe (`'!kosmy'`), identifiant fixé à la création ; liaison d'un compte non relié par la colonne `users.email` (PUT seulement) ;
-  DELETE = `disabled` (déjà appliqué partout : mot de passe, Board, Dashy, sessions, liens de partage, admin dans le Board). À la
-  connexion, `kosmy_board_access` est appliqué comme un PUT (création même sans `createAccounts`, jamais de liaison par l'e-mail,
-  jamais de réactivation ; le dernier administrateur actif garde son rôle).
-- Barre du haut repliable (12/12/2026, `host.js` setBar) : bouton en bout de barre ; barre réduite = toute la hauteur pour
-  l'application, poignée en haut au centre avec la pastille d'état du document ; choix gardé dans le navigateur (`craft-bar`).
-- Stockages externes (12/12/2026, `src/storage.js`, `public/storages.js`) : Nextcloud (Login Flow v2 ou mot de passe
-  d'application), WebDAV, Google Drive (OAuth code + PKCE, jeton de renouvellement scellé, client OAuth réglé par l'admin), et
-  pour l'admin un répertoire de `EXTERNAL_DIRS`. Le serveur relaie (identifiants scellés, jamais renvoyés). Élément externe =
-  identifiant `x~<stockage>~<jeton>`, reconnu par les routes de fichiers habituelles (montées avant `files.js`, `next('route')`
-  sinon) avec les mêmes formes de réponse ; `POST /api/files/:id/copy` entre emplacements (déplacement : même emplacement
-  seulement). Pas de versions, corbeille, miniatures, favoris, partage ni quota Crafty ; enregistrement avec `X-Base-Version`
-  (409 si changé ailleurs, « Remplacer quand même »). Stockage d'un admin partageable (lecture seule ou écriture) ; réglages
-  `storage_user_enabled`, `storage_private_hosts` (adresses privées refusées par défaut aux simples comptes, contrôle dans la
-  résolution DNS de la connexion, redirections vers un autre hôte refusées). Vérifié contre de faux serveurs et un répertoire
-  local ; **Google Drive vérifié en production le 12/12/2026** (connexion, ouverture d'un document dans une application,
-  modification, enregistrement ; il fallait activer l'API Google Drive dans le projet Google Cloud) ; **Nextcloud et WebDAV pas
-  contre un vrai serveur**. Erreurs d'un stockage (comme celles de l'assistant IA et du lien Kosmy Board) en **424**, jamais 502 ni 504 :
-  derrière Cloudflare, une réponse 502/504 de l'origine est remplacée par sa page et le message de Crafty se perdait (vu le
-  12/12/2026) ; champ `detail` (réponse du stockage) ajouté au message et écrit dans le journal du serveur.
-- Production : aucun outil de débogage visible ; journal des messages et « simuler un échec » seulement pour un admin avec `?debug`.
-- Le premier compte devient admin puis l'inscription publique se ferme ; l'admin crée les autres comptes
-  (changement de mot de passe forcé) et active les applications compte par compte.
-- Journal d'une ligne par événement de connexion (format compatible fail2ban) + journal d'audit.
+- Top bar tools per app: `tools` in `apps.json`: `calculator`, `converter` (units), `colors` ("Eyedropper" button: HEX/RGB/HSL/CMYK,
+  EyeDropper picker, contrast); only one panel open; nothing is sent to the server.
+- Trash (2026-11-15): delete = `deleted_at` (+ `trash_root` for the chosen entry; a folder's contents leave and come back
+  with it); names unique only outside the trash (partial indexes); restored to its place, otherwise to the root, name changed if taken;
+  permanent erasure by hand or after `trash_days` (admin setting, 30 d, 0 = no trash); counts toward the quota.
+  The home page deletes without confirmation, with "Cancel"; the assistant always asks for confirmation.
+- Favorites and recent files (tables `favorites`, `recents`): views in the sidebar and on the home page (`/api/quick?limit=`); a file
+  opened or saved in an app becomes recent.
+- Sharing (`src/shares.js`): link `/s/<token>` to the current version of a file, without an account; token shown once (database:
+  SHA-256), expiry (1 h to no limit), revocable, cut off by the trash, a disabled account or `sharing_enabled`; inline
+  preview only for images, PDF and text (never HTML or SVG), headers noindex / no-referrer / CSP sandbox; rate limited.
+- Thumbnails (`/api/files/:id/thumb`, current version): images made by the home page; documents rendered by the app
+  (`control.thumb`: DeckCraft `file.render`, CadCraft `preview`, VectorCraft `document.serialize` png). Copying the WebGPU canvas
+  directly gives an empty image (verified) and `screenshot()` captures the whole interface: no thumbnail for the others.
+- App colors: background of their official icon (getartcraft.com), measured; never made up. They are still used for the
+  file types and for the letter tile of an app without an icon in `public/img/apps/`.
+- App icons (decision of 2026-12-12): those in `public/img/apps/` (sheet provided, see "Files"), instead
+  of the letter tiles; `--s` = visible width (56 px home page, 50 px phone, 30 px bar, 18 px menus).
+- Art direction (redesign of 2026-12-31, based on an image provided by the user; replaces the one of 2026-11-16): tokens at
+  the top of `public/ui.css` (cream background `#fef9f6`, peach sidebar `#ffefea`, terracotta accent `#b9532f`, brown ink `#33211b`;
+  dark theme in brown). Flat pages: no aurora, no glass, no gradient, no ambient animation; the color comes from the app icons.
+  **The logo and the icons remain Crafty's own** (not those of the image). `--accent-deco`: gauges and icons, never text; text
+  contrast at least 4.5, in both themes. `prefers-reduced-motion` turns off all animation. CSP: no `style` attribute and no
+  `data:` image (CSSOM and files in `public/img/`).
+- Navigation (2026-12-31): sidebar (drawer below 960 px) on the home page, Settings and Administration. One address per view: `/`,
+  `/?folder=<id|root>`, `/?favorites=1`, `/?recent=1`, `/?trash=1`. The home page search covers the apps and all folders
+  (`GET /api/search?q=`, SQL function `fold`: ignoring case and accents, excluding the trash and external storage); elsewhere it filters
+  the list.
+- Organization of the settings (2026-12-31, sections declared in `public/shell.js`): `/settings.html` = account (`account`, `appearance`,
+  `security`, `storages`); `/admin.html` = People (`users`, `access`, `sso`), Content (`files`, `storage`, `ai`), Server (`system`,
+  `audit`), same menu on the left. Rule: **toggles, choices and checkboxes are saved immediately; typed fields are saved with the
+  "Save" button of their panel** (active only if there is a change). The account menu keeps only Settings, Administration,
+  Theme, Sign out. Old links kept: `/admin.html#settings` → `access`, `/?storages=1` → Settings.
+- Language (2026-11-15): French or English depending on the browser's language (`navigator.languages[0]` starts with `fr` →
+  French, otherwise English). French is the source: `t('texte français {x}', { x })` (`public/i18n.js`), dictionaries
+  `public/i18n/en-*.js`; pages: `data-i18n` / `data-i18n-attr` translated by `translateDom()` (`theme.js` hides the page
+  until then). Server: `src/i18n.js` translates the `error` field of responses according to `Accept-Language` (French without the header or
+  with `*`, which is what Node's `fetch` sends), exact texts and patterns in `src/i18n-en.js`. `test/i18n.test.js` checks that every
+  text has its translation with the same variables: never `t(\`…${x}…\`)`. Still in French: `?debug` log, texts
+  meant for the AI model (tool descriptions). Playwright: context `fr-FR` by default (`scripts/pw.mjs`).
+- Operations (2026-11-17): health probe `/api/health`; SIGTERM = clean shutdown; keep-alive 95 s (> Traefik's 90 s); apps
+  precompressed at build time and served from disk (`precompressed/manifest.json`, size checked), otherwise on-the-fly compression
+  bounded by `STATIC_CACHE_MB`; database snapshot every `BACKUP_EVERY_HOURS` h; log `auth.log` rotated at 5 MB.
+- Versioned interface (2026-11-20, `src/assets.js`): behind Cloudflare, a fresh page was loading old `.js` files (Cloudflare
+  keeps them and imposes 4 h on the browser, but not for the HTML). The server adds `?v=<hash of public/>` to the `src`/`href` of pages and to the
+  `import` statements of modules; at the current version: `immutable`, otherwise `no-cache`. No `.js` loaded any other way in `public/`.
+- Two-factor authentication (2026-11-17): TOTP (RFC 6238) encrypted with `CRAFTY_SECRET`, ticket of 5 min / 5 attempts between password
+  and code, wrong code = failed sign-in (lockout, fail2ban), counter not reset by the password alone, hashed single-use recovery
+  codes; the admin (or `accounts.mjs reset-2fa`) removes it. QR code: `qrcode-generator` (the only dependency added).
+- Dashy SSO (2026-11-17): Mocky's protocol (HS256, 60 s, `aud` = `PUBLIC_ORIGIN`, unique `jti`), `state` checked by the server
+  (`__Host-` cookie), configurable account creation (`sso_create_accounts`), linking of an existing account, role fixed at creation.
+  Accepted exception to "no state modified in a GET": `/sso/dashy/callback`.
+- Sign-in with Kosmy Board (2026-11-17, `src/kosmy-board.js`, `public/admin-sso.js`): OpenID Connect client of the Board, Kosmy
+  convention `/auth/kosmy-board/login` (accepts `iss` and a same-origin `target_link_uri`) and `/auth/kosmy-board/callback` (`iss` checked,
+  `client_secret_basic`). state, nonce and PKCE S256 kept on the server side (single use, 10 min) and tied to the browser by a cookie;
+  ID token verified without a dependency (RS256 via `jwks_uri`, `iss`, `aud`, `exp`, `nonce`). Accounts linked by `sub` (column
+  `users.kosmy_sub`), never by e-mail; "Link" as a POST from the signed-in account, "Unlink" with the password; automatic
+  creation disabled by default and always as a regular user. Settings in the database (key `kosmy_board`, secret sealed with
+  `CRAFTY_SECRET`, never sent back). Public addresses: `PUBLIC_ORIGIN`, otherwise that of the request. Like Dashy, signing in through the
+  Board does not ask for Crafty's two-factor authentication (the Board has its own). GET exception: `/auth/kosmy-board/callback`.
+- Admin inside Kosmy Board (2026-11-21, `src/kosmy-admin.js`, protocol `kosmy.board-admin.v1`, the Board's docs/admin-api.md): the
+  Board's server calls `/api/kosmy-board/admin[/{section}]` with an RS256 token valid for one request (keys and settings of the single
+  sign-on; `typ` kb-admin+jwt, iss, aud, exp, htm, htu, single-use jti kept in memory), then `sub` → linked, active, administrator account.
+  Routes mounted before sessions, origin check and error translation; no CORS. The actions call the same
+  functions as the administration page (`createAdmin` in `admin.js`, `ai.js`, `kosmy-board.js`), logged with `via: kosmy-board`.
+  Temporary password generated by the server and shown once (`reveal`). From the Board: no action on one's own role, status,
+  password or Kosmy link, nor on the issuer, the client ID or the client secret. Texts: dictionaries in `public/i18n/` + `BOARD_ADMIN`.
+- Users managed by Kosmy Board (2026-11-23, `src/kosmy-users.js`, protocol `kosmy.board-users.v1`, the Board's docs/users-api.md):
+  `GET /api/kosmy-board/users` (roles admin/user, restrictions: quota, all apps, one checkbox per app, AI assistant;
+  linked accounts), `PUT`/`DELETE /api/kosmy-board/users/{sub}`. Same token and same `authenticate` as the admin inside the Board. The
+  changes go through `createAdmin.updateUser` and `ai.updateConfig` (same log, `via: kosmy-board`). Account created without a
+  password (`'!kosmy'`), username fixed at creation; linking of an unlinked account through the `users.email` column (PUT only);
+  DELETE = `disabled` (already enforced everywhere: password, Board, Dashy, sessions, share links, admin inside the Board). At
+  sign-in, `kosmy_board_access` is applied like a PUT (creation even without `createAccounts`, never any linking by e-mail,
+  never any reactivation; the last active administrator keeps their role).
+- Collapsible top bar (2026-12-12, `host.js` setBar): button at the end of the bar; collapsed bar = the full height for
+  the app, handle at the top center with the document's status dot; choice kept in the browser (`craft-bar`).
+- External storage (2026-12-12, `src/storage.js`, `public/storages.js`): Nextcloud (Login Flow v2 or app
+  password), WebDAV, Google Drive (OAuth code + PKCE, sealed refresh token, OAuth client set by the admin), and
+  for the admin a directory from `EXTERNAL_DIRS`. The server relays (credentials sealed, never sent back). External item =
+  identifier `x~<storage>~<token>`, recognized by the usual file routes (mounted before `files.js`, `next('route')`
+  otherwise) with the same response shapes; `POST /api/files/:id/copy` between locations (move: same location
+  only). No versions, trash, thumbnails, favorites, sharing or Crafty quota; saving with `X-Base-Version`
+  (409 if changed elsewhere, "Replace anyway"). An admin's storage can be shared (read-only or write); settings
+  `storage_user_enabled`, `storage_private_hosts` (private addresses refused by default to regular accounts, check done in the
+  connection's DNS resolution, redirects to another host refused). Verified against fake servers and a local
+  directory; **Google Drive verified in production on 2026-12-12** (connection, opening a document in an app,
+  editing, saving; the Google Drive API had to be enabled in the Google Cloud project); **Nextcloud and WebDAV not
+  against a real server**. Errors from a storage (like those of the AI assistant and of the Kosmy Board link) as **424**, never 502 or 504:
+  behind Cloudflare, a 502/504 response from the origin is replaced by its own page and Crafty's message was lost (seen on
+  2026-12-12); field `detail` (the storage's response) added to the message and written to the server log.
+- Production: no debugging tool visible; message log and "simulate a failure" only for an admin with `?debug`.
+- The first account becomes admin, then public sign-up closes; the admin creates the other accounts
+  (forced password change) and enables the apps account by account.
+- Log of one line per sign-in event (fail2ban-compatible format) + audit log.
 
 ## Conventions
 
-- Node 22 ou plus, ESM, tests avec `node:test`, le moins de dépendances possible.
-- Réponds-moi en français. Commits courts et cohérents.
-- Ne publie rien et n'expose aucun port en dehors de `localhost` sans me demander.
+- Node 22 or later, ESM, tests with `node:test`, as few dependencies as possible.
+- Answer me in French. Short, coherent commits.
+- Language of the repository (2027-01-01): documentation, `CLAUDE.md` and comments of the deployment files in English, never French again.
+  French remains the source of the interface texts (see "Language"). Code comments and script messages are still in French.
+- License (2027-01-01): MIT, for Crafty's own code only. The README says that the project is unofficial: never suggest that the ArtCraft
+  team makes, endorses or supports it, and never use the ArtCraft name or logos in Crafty's name or logo.
+- Do not publish anything and do not expose any port outside `localhost` without asking me.
 
-## Feuille de route (phases 0 à 3 faites le 14/11/2026 ; 4 préparée, 5 et 6 faites le 17/11/2026)
+## Roadmap (phases 0 to 3 done on 2026-11-14; 4 prepared, 5 and 6 done on 2026-11-17)
 
-0. Prototype jetable : PdfCraft puis WordCraft dans une page hôte, avec relevé des comportements réels (`PHASE0.md`, `FINDINGS.md`). **Fait.**
-1. Squelette serveur : comptes, sessions, verrouillage, limites, journaux. **Fait** (inscription ouvrable par l'admin, mode invité).
-2. API fichiers : routes, quotas, versions, audit. **Fait** (dossiers, 10 versions par défaut, dernière application par fichier).
-3. Interface : connexion, explorateur de fichiers (accueil), page hôte, administration, thème clair/sombre. **Fait.**
-   Sauvegarde automatique et thème des deux applications : **faits** (`?control` toujours actif). Reste ouvert :
-   `TRUST_PROXY` vérifié en vrai (phase 4).
-4. Déploiement Coolify : **préparé, pas installé** (installation à la fin du projet). Image construite et essayée en local :
-   santé, arrêt propre, redémarrage sans perte, instantané et restauration (vérifiés). Restent à faire sur le VPS : ressource
-   Coolify, domaine, `TRUST_PROXY` vérifié (outil : Administration → Système), `SCRYPT_N` mesuré, copie des sauvegardes hors du VPS.
-5. Exploitation : `update-app.mjs` (SolidCraft passée de 0.41.0 à 0.44.1 avec, le 17/11/2026), fail2ban (filtre testé en Node, pas
-   avec `fail2ban-regex`), `accounts.mjs`. **Fait.**
-6. Options : partage **fait** ; double authentification (TOTP + 10 codes de secours) **faite** ; SSO Dashy **fait**, testé avec des jetons
-   signés comme Dashy, **pas avec une vraie instance**.
+0. Throwaway prototype: PdfCraft then WordCraft in a host page, with a record of the real behaviors (`PHASE0.md`, `FINDINGS.md`). **Done.**
+1. Server skeleton: accounts, sessions, lockout, limits, logs. **Done** (sign-up can be opened by the admin, guest mode).
+2. File API: routes, quotas, versions, audit. **Done** (folders, 10 versions by default, last app per file).
+3. Interface: sign-in, file explorer (home page), host page, administration, light/dark theme. **Done.**
+   Autosave and theme of both apps: **done** (`?control` always active). Still open:
+   `TRUST_PROXY` verified for real (phase 4).
+4. Coolify deployment: **prepared, not installed** (installation at the end of the project). Image built and tried locally:
+   health, clean shutdown, restart without loss, snapshot and restore (verified). Still to do on the VPS: Coolify
+   resource, domain, `TRUST_PROXY` verified (tool: Administration → System), `SCRYPT_N` measured, copy of the backups off the VPS.
+5. Operations: `update-app.mjs` (SolidCraft moved from 0.41.0 to 0.44.1 with it, on 2026-11-17), fail2ban (filter tested in Node, not
+   with `fail2ban-regex`), `accounts.mjs`. **Done.**
+6. Options: sharing **done**; two-factor authentication (TOTP + 10 recovery codes) **done**; Dashy SSO **done**, tested with tokens
+   signed the way Dashy does, **not with a real instance**.
 
-Ajouter une application = `npm run fetch <slug>` (ou `<propriétaire>/<slug>` hors de `storytold` : MailCraft, SolidCraft), lire son `HOSTING.md`, sonder dans Chrome (`ready`, `accept` de sa boîte Ouvrir,
-`commands()`, clés `localStorage`, CSP), puis compléter son entrée dans `apps.json` : `name`, `description`, `category` (genre sur l'accueil : `office`, `image`, `design`,
-`3d`, `media`, `tools` ; libellés et ordre dans `public/explorer.js`, autre valeur → « Autres »), `extensions` (édités),
-`imports` (seulement ouverts), `prefKeys` (clés de réglages relevées), `control.save` (commande d'enregistrement : id, ou
-`{command|request, params}` avec `{name}` = nom du document) et `control.theme` (`light`/`dark`/`system` → commande). Ajouter son
-cas dans `e2e/apps.e2e.mjs` et faire passer `npm run test:e2e`.
-Applications vérifiées : PdfCraft 0.21.1 et WordCraft 0.18.1 (phase 0) ; GridCraft 0.19.1, DeckCraft 0.18.1, CadCraft 0.20.1 et
-FigCraft 0.18.1 (14/11/2026, `FINDINGS.md`) ; en interception DesignCraft 0.20.1, SoundCraft 0.20.1, VectorCraft 0.24.1,
-TextureCraft 0.6.1, MaterialCraft 0.4.1, EffectCraft 0.24.1, Craft Anything 0.6.1 (14/11/2026), SolidCraft 0.44.1 (17/11/2026, test e2e repassé). Non vérifiées :
-aucune. MailCraft 0.13.0, PhotoCraft 0.23.1, FilmCraft 0.20.1 et LightCraft 0.21.1 : vérifiées le 17/11/2026 (tests e2e).
-**Toutes les applications du catalogue ayant une version web sont actives** (17/11/2026). Trois mécanismes ajoutés ce jour-là :
-- `alias` (apps.json) : un préfixe de chemin lu ailleurs dans le dossier de l'application, comme un alias nginx (PhotoCraft 0.23.1 :
-  `app/snippets/` → `snippets/`, défaut de son emballage) ; `vendor/` intact, `safeFile` refuse toute sortie du dossier.
-- `control.projectMedia` (expression, groupe 1 = nom en chaîne JSON) : projet qui référence ses médias sans les contenir (FilmCraft :
-  `"path": "/files/<nom>"`). À l'ouverture, les fichiers Crafty de ces noms (dossier du projet d'abord, `GET /api/files?name=`)
-  partent avant le projet par le pont ; absents → avertissement, à relier dans l'application.
-- Interception prête aussi quand l'API expose `command()` (LightCraft) ; sa bibliothèque OPFS (`library/`, `originals/`) suit le
-  compte (`data`), `thumbs/` est seulement effacé. Limite : instantané entier, 512 Mio au plus, renvoyé à chaque changement.
-Une nouvelle version d'une application vérifiée doit repasser `npm run test:e2e` avant d'être épinglée.
-Mises à jour du 21/12/2026 (`FINDINGS.md`, tag passé à `update-app.mjs` : sans lui, `fetch-app` peut prendre une nightly) :
+Adding an app = `npm run fetch <slug>` (or `<owner>/<slug>` outside `storytold`: MailCraft, SolidCraft), read its `HOSTING.md`,
+probe it in Chrome (`ready`, `accept` of its Open dialog, `commands()`, `localStorage` keys, CSP), then complete its entry in
+`apps.json`: `name`, `description`, `category` (genre on the home page: `office`, `image`, `design`,
+`3d`, `media`, `tools`; labels and order in `public/explorer.js`, any other value → "Other"), `extensions` (edited),
+`imports` (only opened), `prefKeys` (settings keys found), `control.save` (save command: id, or
+`{command|request, params}` with `{name}` = document name) and `control.theme` (`light`/`dark`/`system` → command). Add its
+case to `e2e/apps.e2e.mjs` and get `npm run test:e2e` to pass.
+Verified apps: PdfCraft 0.21.1 and WordCraft 0.18.1 (phase 0); GridCraft 0.19.1, DeckCraft 0.18.1, CadCraft 0.20.1 and
+FigCraft 0.18.1 (2026-11-14, `FINDINGS.md`); in intercept mode DesignCraft 0.20.1, SoundCraft 0.20.1, VectorCraft 0.24.1,
+TextureCraft 0.6.1, MaterialCraft 0.4.1, EffectCraft 0.24.1, Craft Anything 0.6.1 (2026-11-14), SolidCraft 0.44.1 (2026-11-17, e2e test
+passed again). Not verified: none. MailCraft 0.13.0, PhotoCraft 0.23.1, FilmCraft 0.20.1 and LightCraft 0.21.1: verified on 2026-11-17 (e2e tests).
+**All the apps in the catalog that have a web version are active** (2026-11-17). Three mechanisms added that day:
+- `alias` (apps.json): a path prefix read from elsewhere in the app's folder, like an nginx alias (PhotoCraft 0.23.1:
+  `app/snippets/` → `snippets/`, a defect in its packaging); `vendor/` intact, `safeFile` refuses any escape from the folder.
+- `control.projectMedia` (regular expression, group 1 = name as a JSON string): project that references its media without containing them (FilmCraft:
+  `"path": "/files/<name>"`). On opening, the Crafty files with these names (project folder first, `GET /api/files?name=`)
+  are sent before the project through the bridge; missing → warning, to be relinked in the app.
+- Intercept mode is also ready when the API exposes `command()` (LightCraft); its OPFS library (`library/`, `originals/`) follows the
+  account (`data`), `thumbs/` is only erased. Limit: whole snapshot, 512 MiB at most, sent back at every change.
+A new version of a verified app must pass `npm run test:e2e` again before being pinned.
+Updates of 2026-12-21 (`FINDINGS.md`, tag passed to `update-app.mjs`: without it, `fetch-app` may take a nightly):
 GridCraft 0.20.0, DeckCraft 0.20.0, CadCraft 0.22.1, FigCraft 0.21.0, PhotoCraft 0.24.6, LightCraft 0.23.0, DesignCraft 0.23.0,
 SoundCraft 0.21.0, Craft Anything 0.7.0, SolidCraft 0.68.0, VectorCraft 0.26.0, EffectCraft 0.27.0, FilmCraft 0.21.1,
-MaterialCraft 0.5.0 (réouverture par fichier déposé : ses touches simulées ne marchent plus) et MailCraft 0.17.1. Restées à
-l'ancienne version : PdfCraft 0.21.1 (la 0.23.2 ne répond à `window.pdfcraft` qu'au rafraîchissement suivant), WordCraft 0.18.1
-(la 0.21.0 ne prend plus le clavier dans l'iframe), TextureCraft 0.6.1 (la 0.7.4 démarre sans projet, et un nouveau projet exige
-un maillage) ; MailCraft 0.18.0 n'a qu'un `.tar.gz` web, que `fetch-app` ne lit pas.
-**Mode interception (décision du 14/11/2026)** pour les applications sans pont (`mode: "intercept"` dans `apps.json`) : pas de
-`?host=parent` ; prête quand `window.wasmBindings` (ou son API) existe ; Ouvrir = sélecteur Crafty remis à son champ fichier ;
-Enregistrer = téléchargement `<a download>` ou `showSaveFilePicker` capté (`public/intercept.js`) ; réouverture depuis Crafty par
-fichier déposé (`control.open: "drop"`, défaut), Ctrl+O simulé sur le canvas focalisé (`"keys"` : fichier remis au champ, à
-`showOpenFilePicker` ou à la fenêtre de repli de rfd), ou commande de l'API (`control.open: {command, params, fetch?}` avec `{name}`,
-`{base64}`, `{path}`). `control.saveData` (`{command, params, field | read, title?}`) : Crafty tient Ctrl+S et fait sérialiser le
-document par l'API (VectorCraft, EffectCraft). Les poignées et promesses rendues à l'iframe doivent être de son contexte (wasm-bindgen
-vérifie `instanceof`). Pas d'état « modifié » : une frappe ou un clic depuis le dernier enregistrement compte comme modification
-possible (« Pensez à enregistrer »). Pas de sauvegarde automatique ni de thème. `imports: ["*"]` = tout fichier (Craft Anything, lecture
-seule). La capture des téléchargements vaut aussi en mode pont (exports PdfCraft rangés dans Crafty).
-Actives : DesignCraft, SoundCraft, VectorCraft, TextureCraft, MaterialCraft, EffectCraft, Craft Anything, SolidCraft (14/11/2026),
-MailCraft 0.13.0 (17/11/2026, boîte par compte ; 0.12.0 plantait), PhotoCraft et LightCraft (17/11/2026). En pont : FilmCraft
-(17/11/2026, sans thème : aucune commande). Désactivées : aucune.
+MaterialCraft 0.5.0 (reopening by dropped file: its simulated keystrokes no longer work) and MailCraft 0.17.1. Kept at
+the old version: PdfCraft 0.21.1 (0.23.2 only answers `window.pdfcraft` at the app's next repaint), WordCraft 0.18.1
+(0.21.0 no longer takes the keyboard in the iframe), TextureCraft 0.6.1 (0.7.4 starts without a project, and a new project requires
+a mesh); MailCraft 0.18.0 only has a web `.tar.gz`, which `fetch-app` does not read.
+**Intercept mode (decision of 2026-11-14)** for apps without a bridge (`mode: "intercept"` in `apps.json`): no
+`?host=parent`; ready when `window.wasmBindings` (or its API) exists; Open = Crafty picker handed to its file field;
+Save = `<a download>` download or `showSaveFilePicker` captured (`public/intercept.js`); reopening from Crafty by
+dropped file (`control.open: "drop"`, default), Ctrl+O simulated on the focused canvas (`"keys"`: file handed to the field, to
+`showOpenFilePicker` or to rfd's fallback window), or an API command (`control.open: {command, params, fetch?}` with `{name}`,
+`{base64}`, `{path}`). `control.saveData` (`{command, params, field | read, title?}`): Crafty holds Ctrl+S and has the
+document serialized by the API (VectorCraft, EffectCraft). The handles and promises returned to the iframe must be from its own context (wasm-bindgen
+checks `instanceof`). No "modified" state: a keystroke or a click since the last save counts as a possible
+change ("Remember to save"). No autosave and no theme. `imports: ["*"]` = any file (Craft Anything, read-only).
+The capture of downloads also applies in bridge mode (PdfCraft exports stored in Crafty).
+Active: DesignCraft, SoundCraft, VectorCraft, TextureCraft, MaterialCraft, EffectCraft, Craft Anything, SolidCraft (2026-11-14),
+MailCraft 0.13.0 (2026-11-17, one mailbox per account; 0.12.0 crashed), PhotoCraft and LightCraft (2026-11-17). With the bridge: FilmCraft
+(2026-11-17, no theme: no command). Disabled: none.
 
-Une application n'est proposée que si `enabled: true` dans `apps.json` (`fetch-app` met `false`). Voir `FINDINGS.md` pour chaque
-application.
+An app is only offered if `enabled: true` in `apps.json` (`fetch-app` sets `false`). See `FINDINGS.md` for each
+app.

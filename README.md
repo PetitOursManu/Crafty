@@ -1,44 +1,46 @@
 # Crafty (craft-host)
 
-Héberge les applications web Craft (PdfCraft, WordCraft…) derrière une connexion, avec un espace de fichiers
-par compte (dossiers, versions, quotas) et, si on le souhaite, des stockages externes (Nextcloud, WebDAV, Google Drive).
-Les applications tournent dans le navigateur ; le serveur authentifie, stocke les fichiers et sert les zips officiels sans
-les modifier. Décisions et règles : `CLAUDE.md`.
+Hosts the Craft web apps (PdfCraft, WordCraft and the rest of the [Craft catalogue](https://getartcraft.com/apps)) behind a
+login, with a file space for each account (folders, versions, quotas) and, if you want, external storage (Nextcloud, WebDAV,
+Google Drive). The apps run in the browser; the server signs people in, stores the files and serves the official zips without
+modifying them. Decisions and rules: `CLAUDE.md`.
 
-![Accueil : barre latérale (Mes fichiers, favoris, corbeille, stockages externes, espace utilisé), applications et fichiers récents](docs/captures/accueil.png)
+> **Unofficial project.** Crafty is a personal project. It is not made, endorsed or supported by the ArtCraft team. The apps are
+> not in this repository: they are downloaded from their official GitHub releases, under their own licenses.
 
-| Une application dans Crafty | Barre de Crafty réduite |
+![Home: sidebar (My files, favorites, trash, external storage, space used), apps and recent files](docs/screenshots/home.png)
+
+| An app inside Crafty | Crafty's bar, collapsed |
 |---|---|
-| ![WordCraft ouvert dans Crafty, avec la barre du haut : document, état d'enregistrement, outils, assistant](docs/captures/application.png) | ![La même application avec la barre réduite : seule une petite poignée au logo de Crafty reste en haut](docs/captures/barre-reduite.png) |
+| ![WordCraft open in Crafty, with the top bar: document, save state, tools, assistant](docs/screenshots/app.png) | ![The same app with the bar collapsed: only a small handle with the Crafty logo stays at the top](docs/screenshots/collapsed-bar.png) |
 
-| Mes fichiers | Paramètres et administration |
+| My files | Settings and administration |
 |---|---|
-| ![Mes fichiers : dossiers et documents, tri, grille ou liste, import](docs/captures/fichiers.png) | ![Administration, section Fichiers et partage : quota, versions, corbeille, liens de partage](docs/captures/administration.png) |
+| ![My files: folders and documents, sorting, grid or list, upload](docs/screenshots/files.png) | ![Administration, Files and sharing section: quota, versions, trash, share links](docs/screenshots/administration.png) |
 
-| Thème sombre | Stockages externes |
+| Dark theme | External storage |
 |---|---|
-| ![L'accueil en thème sombre](docs/captures/accueil-sombre.png) | ![Ajouter un stockage : Nextcloud, Google Drive, WebDAV, dossier du serveur](docs/captures/stockages.png) |
+| ![Home in the dark theme](docs/screenshots/home-dark.png) | ![Adding a storage: Nextcloud, Google Drive, WebDAV, server folder](docs/screenshots/storage.png) |
 
-## Ce que fait Crafty
+## What Crafty does
 
-- **Applications** : les 18 applications web du catalogue Craft, chacune dans une page hôte qui ouvre et enregistre les
-  fichiers du compte (sauvegarde automatique, versions, thème du compte). La barre du haut se réduit à une poignée pour
-  laisser toute la hauteur à l'application.
-- **Fichiers** : dossiers, glisser-déposer, versions, corbeille, favoris et récents, miniatures, liens de partage, quotas ;
-  recherche depuis l'accueil dans les applications et dans tous les dossiers.
-- **Stockages externes** : chaque compte relie son Nextcloud (connexion par le navigateur), un WebDAV ou son Google Drive ;
-  l'administrateur peut aussi relier un répertoire du serveur et partager ses stockages avec les autres comptes. Ils
-  s'ouvrent comme « Mes fichiers », dans l'accueil et dans les applications (voir `docs/DEPLOIEMENT.md` § 11).
-- **Comptes** : premier compte administrateur, comptes créés par l'admin, double authentification, connexion avec Dashy ou
-  Kosmy Board, mode invité.
-- **Réglages rangés par sujet** : ceux du compte (apparence, sécurité, stockages) dans *Paramètres*, ceux du serveur (personnes,
-  contenu, serveur) dans *Administration*, avec le même menu à gauche.
-- **Assistant IA** (facultatif) : pilote l'explorateur et les applications qui ont une interface de commandes.
-- Interface en français ou en anglais selon le navigateur, thème clair ou sombre.
+- **Apps**: the 18 web apps of the Craft catalogue, each in a host page that opens and saves the account's files (autosave,
+  versions, account theme). The top bar collapses to a handle to give the app the full height.
+- **Files**: folders, drag and drop, versions, trash, favorites and recent files, thumbnails, share links, quotas; the search on
+  the home page covers the apps and every folder.
+- **External storage**: each account connects its own Nextcloud (sign-in through the browser), a WebDAV server or its Google
+  Drive; the administrator can also connect a folder of the server and share their storages with the other accounts. They open
+  like "My files", on the home page and in the apps (see `docs/DEPLOYMENT.md` § 11).
+- **Accounts**: the first account is the administrator, who creates the others; two-factor authentication, sign-in with Dashy or
+  Kosmy Board, guest mode.
+- **Settings grouped by subject**: the account's (appearance, security, storage) in *Settings*, the server's (people, content,
+  server) in *Administration*, with the same menu on the left.
+- **AI assistant** (optional): drives the file explorer and the apps that have a command interface.
+- Interface in English or French depending on the browser, light or dark theme.
 
-## Démarrer en local
+## Running it locally
 
-Node 22 ou plus. Pas besoin de Docker.
+Node 22 or later. No Docker needed.
 
 ```bash
 npm install
@@ -47,161 +49,163 @@ npm run fetch wordcraft
 npm start
 ```
 
-Les autres applications : `npm run fetch <slug>` (dépôts `storytold/<slug>`) ou `npm run fetch <propriétaire>/<slug>`
-(`tangency-labs/solidcraft`, `UCS-Care-Group/mailcraft`), puis `enabled: true` dans `apps.json` une fois vérifiée.
+The other apps: `npm run fetch <slug>` (`storytold/<slug>` repositories) or `npm run fetch <owner>/<slug>`
+(`tangency-labs/solidcraft`, `UCS-Care-Group/mailcraft`), then `enabled: true` in `apps.json` once checked.
 
-Ouvrir http://localhost:8787/ : le premier compte créé devient administrateur. Le serveur n'écoute que sur
-`127.0.0.1` et `[::1]`.
+Open http://localhost:8787/: the first account created becomes the administrator. The server only listens on
+`127.0.0.1` and `[::1]`.
 
-## Variables d'environnement
+## Environment variables
 
-| Variable | Défaut | Rôle |
+| Variable | Default | Role |
 |---|---|---|
-| `PORT` | `8787` | Port d'écoute |
-| `HOST` | `127.0.0.1` | Adresse d'écoute (`0.0.0.0` dans un conteneur) |
-| `DATA_DIR` | `./data` | Base SQLite, fichiers (`blobs/`), journaux (`logs/auth.log`) |
-| `TRUST_PROXY` | désactivé | Nombre de mandataires de confiance (Cloudflare + Traefik : à régler et vérifier) |
-| `COOKIE_SECURE` | `0` | `1` derrière HTTPS terminé par le mandataire |
-| `SCRYPT_N` | `32768` | Coût du hachage des mots de passe (viser environ 100 ms sur le VPS) |
-| `CRAFTY_SECRET` | aucun | Chiffre les clés des fournisseurs d'IA, les secrets de double authentification et les identifiants des stockages externes (AES-256-GCM). Sans lui, ils sont gardés en clair dans la base. |
-| `APPS_FILE` | `./apps.json` | Registre des applications (essais : un registre qui en active d'autres) |
-| `CSP` | `auto` | `auto` (stricte, empreintes calculées), `off`, ou une politique fixe |
-| `PRECOMPRESSED_DIR` | `./precompressed` | Sortie de `scripts/precompress.mjs` (Brotli 11 + gzip), servie depuis le disque |
-| `STATIC_CACHE_MB` | `256` | Mémoire du cache de compression à la volée |
-| `BACKUP_EVERY_HOURS` | `0` | Instantané de la base dans `DATA_DIR/backups` (24 dans l'image Docker) ; `BACKUP_KEEP` : 14 |
-| `PUBLIC_ORIGIN`, `SSO_SHARED_SECRET`, `SSO_DASHY_URL` | aucun | Connexion unique avec Dashy (les trois sont nécessaires) ; `PUBLIC_ORIGIN` fixe aussi les adresses données à Kosmy Board et l'adresse de retour de Google Drive |
-| `EXTERNAL_DIRS` | aucun | Répertoires du serveur que l'administrateur peut relier comme stockage externe (séparateur `:` ; `;` sous Windows) |
+| `PORT` | `8787` | Listening port |
+| `HOST` | `127.0.0.1` | Listening address (`0.0.0.0` in a container) |
+| `DATA_DIR` | `./data` | SQLite database, files (`blobs/`), logs (`logs/auth.log`) |
+| `TRUST_PROXY` | off | Number of trusted proxies (Cloudflare + Traefik: to be set and verified) |
+| `COOKIE_SECURE` | `0` | `1` behind HTTPS terminated by the proxy |
+| `SCRYPT_N` | `32768` | Cost of password hashing (aim for about 100 ms on the VPS) |
+| `CRAFTY_SECRET` | none | Encrypts the AI providers' keys, the two-factor authentication secrets and the external storage credentials (AES-256-GCM). Without it, they are kept in clear text in the database. |
+| `APPS_FILE` | `./apps.json` | App registry (for tests: a registry that enables others) |
+| `CSP` | `auto` | `auto` (strict, computed hashes), `off`, or a fixed policy |
+| `PRECOMPRESSED_DIR` | `./precompressed` | Output of `scripts/precompress.mjs` (Brotli 7 + gzip), served from disk |
+| `STATIC_CACHE_MB` | `256` | Memory for the on-the-fly compression cache |
+| `BACKUP_EVERY_HOURS` | `0` | Snapshot of the database in `DATA_DIR/backups` (24 in the Docker image); `BACKUP_KEEP`: 14 |
+| `PUBLIC_ORIGIN`, `SSO_SHARED_SECRET`, `SSO_DASHY_URL` | none | Single sign-on with Dashy (all three are needed); `PUBLIC_ORIGIN` also sets the addresses given to Kosmy Board and the Google Drive return address |
+| `EXTERNAL_DIRS` | none | Folders of the server that the administrator can connect as external storage (separator `:`; `;` on Windows) |
 
-## Se connecter avec Kosmy Board
+## Signing in with Kosmy Board
 
-Crafty accepte la connexion par [Kosmy Board](https://github.com/PetitOursManu/Kosmy-Board) (OpenID Connect), selon la convention
-des applis Kosmy :
+Crafty accepts sign-in through [Kosmy Board](https://github.com/PetitOursManu/Kosmy-Board) (OpenID Connect), following the
+convention of the Kosmy apps:
 
-| Rôle | Adresse |
+| Role | Address |
 |---|---|
-| Lancement | `{adresse de Crafty}/auth/kosmy-board/login` |
-| Retour | `{adresse de Crafty}/auth/kosmy-board/callback` |
+| Launch | `{Crafty address}/auth/kosmy-board/login` |
+| Return | `{Crafty address}/auth/kosmy-board/callback` |
 
-1. Dans le Board, ajoutez l'instance Crafty, puis **Modifier → Connexion unique** et activez-la (`client_secret_basic`).
-2. Dans Crafty, **Administration → Connexion unique → Kosmy Board** : collez l'émetteur, l'identifiant client et le secret
-   (en écriture seule, chiffré par `CRAFTY_SECRET`). La page affiche aussi les deux adresses à donner au Board ; derrière un proxy,
-   réglez `PUBLIC_ORIGIN` pour qu'elles soient exactes.
-3. Chaque personne relie son compte une fois : connectée avec son mot de passe, **Paramètres → Connexion et sécurité →
-   Relier à Kosmy Board**.
-   Ensuite, « Se connecter avec Kosmy Board » sur la page de connexion, ou « Ouvrir » dans le Board, ouvre ce compte.
+1. In the Board, add the Crafty instance, then **Edit → Single sign-on** and turn it on (`client_secret_basic`).
+2. In Crafty, **Administration → Single sign-on → Kosmy Board**: paste the issuer, the client ID and the secret (write-only,
+   encrypted with `CRAFTY_SECRET`). The page also shows the two addresses to give to the Board; behind a proxy, set
+   `PUBLIC_ORIGIN` so that they are exact.
+3. Each person links their account once: signed in with their password, **Settings → Sign-in and security → Link to Kosmy
+   Board**. After that, "Sign in with Kosmy Board" on the sign-in page, or "Open" in the Board, opens this account.
 
-Les comptes se relient par l'identifiant du Board (`sub`), jamais par l'e-mail, que le Board ne vérifie pas. Défaire le lien demande
-le mot de passe Crafty (l'admin peut aussi le faire depuis la liste des comptes). La création automatique d'un compte à la première
-connexion est désactivée par défaut ; un compte créé ainsi est toujours un simple utilisateur, sans mot de passe. Se déconnecter de
-Crafty ne ferme pas la session du Board.
+Accounts are linked by the Board's identifier (`sub`), never by email, which the Board does not verify. Removing the link requires
+the Crafty password (the admin can also do it from the account list). Automatic creation of an account on first sign-in is off by
+default; an account created this way is always a regular user, without a password. Signing out of Crafty does not close the Board
+session.
 
-## Admin dans Kosmy Board
+## Administration inside Kosmy Board
 
-Le bouton « Admin » du Board affiche l'administration de Crafty dans le Board lui-même, sans ouvrir Crafty
-([protocole `kosmy.board-admin.v1`](https://github.com/PetitOursManu/Kosmy-Board/blob/main/docs/admin-api.md)). Le serveur du Board
-appelle `/api/kosmy-board/admin` (sommaire) et `/api/kosmy-board/admin/{section}` (GET : contenu, POST : action) avec un jeton d'une
-seule requête signé par sa clé OpenID Connect.
+The Board's "Admin" button shows Crafty's administration in the Board itself, without opening Crafty
+([`kosmy.board-admin.v1` protocol](https://github.com/PetitOursManu/Kosmy-Board/blob/main/docs/admin-api.md)). The Board's server
+calls `/api/kosmy-board/admin` (summary) and `/api/kosmy-board/admin/{section}` (GET: content, POST: action) with a single-request
+token signed with its OpenID Connect key.
 
-- **Prérequis** : la connexion avec Kosmy Board réglée (section précédente), et le compte Board de la personne **relié** à un compte
-  Crafty **administrateur**, actif et sans mot de passe provisoire en attente. Le Board ne donne aucun droit : sinon, refus
-  (`not_linked` ou `forbidden`, avec un message). Le serveur du Board doit joindre Crafty à l'adresse saisie dans le Board.
-- **Ce qui s'y trouve** : vue d'ensemble (comptes, sessions, fichiers, espace, liens de partage, version, applications) ; comptes
-  (création avec mot de passe provisoire montré une fois, rôle, applications, quota, nouveau mot de passe provisoire, déverrouillage,
-  retrait de la double authentification, déliaison Dashy / Kosmy Board, désactivation, suppression) ; réglages (accès, applications
-  des invités, fichiers) ; assistant IA (accès, limites, fournisseurs, clés en écriture seule, essai, consommation) ; système
-  (connexion avec Kosmy Board, création automatique de compte, Dashy, chiffrement des secrets, sauvegardes) ; journal.
-- **Mêmes règles que l'administration de Crafty** : chaque action passe par les mêmes fonctions (contrôles, effets, journal d'audit,
-  noté `via: kosmy-board`). Aucun secret existant n'est renvoyé. Depuis le Board, on ne change ni le rôle, ni l'état, ni le mot de
-  passe, ni le lien Kosmy Board de son propre compte, ni l'émetteur, l'identifiant ou le secret client (cela couperait l'accès du Board).
-- **Restent dans Crafty** : la vérification de l'adresse IP réelle (`TRUST_PROXY`, à faire depuis un navigateur) et le réglage de la
-  connexion avec Kosmy Board elle-même (émetteur, identifiant, secret, désactivation).
-- Textes en français ou en anglais selon la langue de la personne dans le Board (`Accept-Language`).
+- **Requirements**: sign-in with Kosmy Board set up (previous section), and the person's Board account **linked** to a Crafty
+  account that is an **administrator**, active and with no temporary password pending. The Board grants no rights: otherwise the
+  request is refused (`not_linked` or `forbidden`, with a message). The Board's server must be able to reach Crafty at the address
+  entered in the Board.
+- **What it contains**: overview (accounts, sessions, files, space, share links, version, apps); accounts (creation with a
+  temporary password shown once, role, apps, quota, new temporary password, unlocking, removal of two-factor authentication,
+  unlinking Dashy / Kosmy Board, disabling, deletion); settings (access, guests' apps, files); AI assistant (access, limits,
+  providers, write-only keys, test, usage); system (sign-in with Kosmy Board, automatic account creation, Dashy, encryption of
+  secrets, backups); log.
+- **Same rules as Crafty's own administration**: every action goes through the same functions (checks, effects, audit log, marked
+  `via: kosmy-board`). No existing secret is sent back. From the Board you cannot change the role, state, password or Kosmy Board
+  link of your own account, nor the issuer, the client ID or the client secret (that would cut off the Board's access).
+- **Stays in Crafty**: checking the real IP address (`TRUST_PROXY`, to be done from a browser) and setting up sign-in with Kosmy
+  Board itself (issuer, client ID, secret, turning it off).
+- Texts in English or French depending on the person's language in the Board (`Accept-Language`).
 
-## Utilisateurs gérés par Kosmy Board
+## Users managed by Kosmy Board
 
-Un administrateur du Board peut donner (ou retirer) l'accès à Crafty à une personne, avec son rôle et ses restrictions : le Board
-crée, met à jour ou désactive alors son compte Crafty ([protocole `kosmy.board-users.v1`](https://github.com/PetitOursManu/Kosmy-Board/blob/main/docs/users-api.md)).
-Le serveur du Board appelle `GET /api/kosmy-board/users`, `PUT` et `DELETE /api/kosmy-board/users/{sub}` avec le même jeton et les
-mêmes prérequis que l'admin dans le Board (le compte Board de celui qui agit relié à un compte Crafty administrateur actif).
+A Board administrator can give a person access to Crafty (or take it away), with their role and restrictions: the Board then
+creates, updates or disables their Crafty account
+([`kosmy.board-users.v1` protocol](https://github.com/PetitOursManu/Kosmy-Board/blob/main/docs/users-api.md)). The Board's server
+calls `GET /api/kosmy-board/users`, `PUT` and `DELETE /api/kosmy-board/users/{sub}` with the same token and the same requirements as
+the administration inside the Board (the Board account of the person acting is linked to an active Crafty administrator account).
 
-- **Rôles** : Administrateur (droits d'administration de Crafty) et Utilisateur.
-- **Restrictions**, appliquées par Crafty : quota d'espace (en Gio, vide = quota par défaut ; tous les rôles), applications
-  autorisées (toutes, ou une case par application) et accès à l'assistant IA (sans effet si l'assistant est désactivé ou ouvert à
-  tous les comptes) ; ces deux dernières pour les utilisateurs seulement (un administrateur a tout).
-- **Création** : compte sans mot de passe (connexion par le Board seulement), identifiant tiré du nom, fixé ensuite. Un compte
-  existant non relié est **repris** s'il porte l'adresse e-mail donnée par le Board : l'adresse d'un compte se saisit dans
-  Administration → Comptes → Modifier. Adresse déjà reliée à une autre personne du Board, ou portée par plusieurs comptes : refus (409).
-- **Retrait de l'accès** : le compte est **désactivé** (ses fichiers restent) : connexion par mot de passe, par le Board ou par Dashy
-  refusée, sessions fermées, liens de partage coupés, admin dans le Board refusé. Un nouvel accès donné dans le Board le réactive.
-- **À la connexion par le Board**, l'accès transmis dans l'ID token (`kosmy_board_access`) est appliqué de la même façon, et le compte
-  créé s'il n'existe pas encore (même sans la création automatique) ; jamais de reprise par l'e-mail à ce moment-là, et un compte
-  désactivé ne se connecte pas.
-- Garde-fous : on ne se retire ni ses propres droits d'administration ni son propre accès, et il reste toujours un administrateur actif.
+- **Roles**: Administrator (Crafty administration rights) and User.
+- **Restrictions**, enforced by Crafty: space quota (in GiB, empty = default quota; all roles), allowed apps (all, or one checkbox
+  per app) and access to the AI assistant (no effect if the assistant is off or open to all accounts); the last two for users only
+  (an administrator has everything).
+- **Creation**: an account without a password (sign-in through the Board only), with a username derived from the name and fixed
+  afterwards. An existing account that is not linked is **taken over** if it carries the email address given by the Board: an
+  account's address is entered in Administration → Accounts, when editing the account. If the address is already linked to another
+  person of the Board, or carried by several accounts: refused (409).
+- **Access removed**: the account is **disabled** (its files stay): sign-in by password, through the Board or through Dashy is
+  refused, sessions are closed, share links are cut off, administration inside the Board is refused. Granting access again in the
+  Board re-enables it.
+- **On sign-in through the Board**, the access passed in the ID token (`kosmy_board_access`) is applied in the same way, and the
+  account is created if it does not exist yet (even without automatic creation); an account is never taken over by email at that
+  point, and a disabled account cannot sign in.
+- Safeguards: you can remove neither your own administration rights nor your own access, and there is always at least one active
+  administrator.
 
-## Installer sur Coolify
+## Installing on Coolify
 
-L'image est prête et essayée en local (santé, arrêt propre, redémarrage sans perte, sauvegarde et restauration). Les
-réglages Coolify ci-dessous viennent de sa documentation : ils n'ont pas encore été essayés sur un vrai serveur.
-Détail de chaque point : `docs/DEPLOIEMENT.md`.
+The image is ready and was tried locally (health, clean shutdown, restart without loss, backup and restore). The Coolify settings
+below come from its documentation. Details of each point, with what was verified and what was not: `docs/DEPLOYMENT.md`.
 
-1. **Créer la ressource** : *New Resource* → dépôt GitHub `PetitOursManu/Crafty`, branche `main`, *Build Pack*
+1. **Create the resource**: *New Resource* → GitHub repository `PetitOursManu/Crafty`, branch `main`, *Build Pack*
    **Dockerfile**.
-2. **Réseau** : port exposé `8787`. Domaine, par exemple `https://crafty.example.com` (Traefik fait le TLS).
-   Ne publiez pas le port sur l'hôte : c'est Traefik qui expose le service.
-3. **Stockage** : *Persistent Storage* → un volume monté sur **`/data`**. Tout l'état y vit : base, fichiers, journaux et
-   instantanés. Sans ce volume, un redéploiement efface tout.
-4. **Variables d'environnement** (modèle : `.env.example`) :
+2. **Network**: exposed port `8787`. Domain, for example `https://crafty.example.com` (Traefik handles TLS).
+   Do not publish the port on the host: Traefik is what exposes the service.
+3. **Storage**: *Persistent Storage* → a volume mounted on **`/data`**. All the state lives there: database, files, logs and
+   snapshots. Without this volume, a redeployment erases everything.
+4. **Environment variables** (template: `.env.example`):
 
-   | Variable | Valeur |
+   | Variable | Value |
    |---|---|
-   | `CRAFTY_SECRET` | `openssl rand -base64 48`, à générer une fois et à **garder avec les sauvegardes** |
+   | `CRAFTY_SECRET` | `openssl rand -base64 48`, to be generated once and **kept with the backups** |
    | `COOKIE_SECURE` | `1` |
-   | `TRUST_PROXY` | `2` derrière Cloudflare + Traefik, `1` avec Traefik seul (à vérifier à l'étape 7) |
-   | `PUBLIC_ORIGIN` | `https://crafty.example.com`, nécessaire à Dashy, à Kosmy Board et à Google Drive |
-   | `SCRYPT_N` | `32768` pour commencer, à mesurer à l'étape 8 |
+   | `TRUST_PROXY` | `2` behind Cloudflare + Traefik, `1` with Traefik alone (to be verified in step 7) |
+   | `PUBLIC_ORIGIN` | `https://crafty.example.com`, needed by Dashy, Kosmy Board and Google Drive |
+   | `SCRYPT_N` | `32768` to start with, to be measured in step 8 |
 
-5. **Limites** : CPU 2, mémoire 1 Gio, c'est suffisant. La sonde de santé (`/api/health`) vient du `Dockerfile`.
-6. **Déployer.** Le premier build télécharge les 18 applications, vérifie leur SHA-256 et les précompresse en Brotli 11.
-   Il a pris 13 min sur 12 cœurs ; sur un VPS de 2 à 4 cœurs, comptez 30 à 60 min (estimation). Les builds suivants
-   réutilisent le cache : 37 s quand seul le code change, environ 7 min avec trois nouvelles applications. L'image fait
-   2,7 Go.
-7. **Créer tout de suite le compte administrateur.** Le premier compte inscrit devient administrateur, puis l'inscription
-   publique se ferme. Ensuite, *Administration → Système → Adresse IP réelle*, ouvert depuis l'extérieur par le
-   domaine : réglez `TRUST_PROXY` jusqu'au verdict « Correct ». Derrière Cloudflare, Traefik doit faire confiance à
-   ses plages d'adresses (`forwardedHeaders.trustedIPs`, voir § 3 de `docs/DEPLOIEMENT.md`).
-8. **Mesurer le hachage des mots de passe**, puis ajuster `SCRYPT_N` pour viser environ 100 ms :
+5. **Limits**: CPU 2, memory 1 GiB is enough. The health check (`/api/health`) comes from the `Dockerfile`.
+6. **Deploy.** The first build downloads the 18 apps, checks their SHA-256 and precompresses them with Brotli 7
+   (25 to 30 s on 12 cores; longer on a small VPS). The next builds reuse the cache: about 30 s when only the code changes. If
+   Coolify has emptied that cache in the meantime, everything is redone (see § 1 of `docs/DEPLOYMENT.md`). The image is 2.7 GB.
+7. **Create the administrator account right away.** The first account registered becomes the administrator, then public
+   registration closes. Next, *Administration → System → Real IP address*, opened from outside through the domain: adjust
+   `TRUST_PROXY` until the verdict is "Correct". Behind Cloudflare, Traefik must trust its address ranges
+   (`forwardedHeaders.trustedIPs`, see § 3 of `docs/DEPLOYMENT.md`).
+8. **Measure password hashing**, then adjust `SCRYPT_N` to aim for about 100 ms:
 
    ```bash
-   docker exec <conteneur> node scripts/scrypt-bench.mjs
+   docker exec <container> node scripts/scrypt-bench.mjs
    ```
 
-9. **Finir** : double authentification sur le compte administrateur, fail2ban (`deploy/fail2ban/`), copie des
-   instantanés de `/data/backups` hors du VPS avec un essai de restauration, puis Dashy, Kosmy Board ou les stockages
-   externes si souhaité (client OAuth Google, `EXTERNAL_DIRS` : `docs/DEPLOIEMENT.md` § 11).
+9. **Finish**: two-factor authentication on the administrator account, fail2ban (`deploy/fail2ban/`), a copy of the
+   `/data/backups` snapshots outside the VPS with a restore test, then Dashy, Kosmy Board or external storage if wanted
+   (Google OAuth client, `EXTERNAL_DIRS`: `docs/DEPLOYMENT.md` § 11).
 
-## Recevoir un fichier d'une autre application
+## Receiving a file from another app
 
-La page `/import` reçoit un fichier envoyé par une autre application web, par exemple Tossy (bouton « Crafty » sur un fichier
-reçu). Cette application ouvre `{adresse de Crafty}/import` dans une nouvelle fenêtre ; si personne n'est connecté, Crafty demande
-la connexion puis revient sur `/import`. La page envoie `{ type: 'crafty-import:ready', v: 1 }` à `window.opener`, reçoit
-`{ type: 'crafty-import:file', v: 1, name, file }` (`file` : un `Blob`) par `postMessage`, affiche le nom, la taille et le site
-qui l'envoie, et ne fait rien sans confirmation : « Ouvrir dans <application> » (celles qui ouvrent ou importent cette extension)
-ou « Enregistrer seulement ». Le fichier va dans le dossier « Reçus » (créé au premier envoi, quota du compte), puis s'ouvre dans
-l'application choisie ; la fenêtre d'origine reçoit `{ type: 'crafty-import:done' }`. Le fichier ne passe que par le navigateur :
-le serveur de l'application qui l'envoie n'est jamais contacté par Crafty, et la CSP de Crafty reste inchangée.
+The `/import` page receives a file sent by another web app, for example Tossy ("Crafty" button on a received file). That app
+opens `{Crafty address}/import` in a new window; if nobody is signed in, Crafty asks for sign-in and then returns to `/import`.
+The page sends `{ type: 'crafty-import:ready', v: 1 }` to `window.opener`, receives
+`{ type: 'crafty-import:file', v: 1, name, file }` (`file`: a `Blob`) through `postMessage`, shows the name, the size and the site
+that sends it, and does nothing without confirmation: "Open in <app>" (those that open or import this extension) or "Save only".
+The file goes into the "Received" folder (created on the first delivery, counted in the account's quota), then opens in the chosen
+app; the original window receives `{ type: 'crafty-import:done' }`. The file only goes through the browser: Crafty never contacts
+the server of the sending app, and Crafty's CSP stays unchanged.
 
-## Déploiement et exploitation
+## Deployment and operation
 
-Coolify, Docker, adresse IP réelle, sauvegarde et restauration, mise à jour d'une application, fail2ban, comptes de secours,
-double authentification, SSO : `docs/DEPLOIEMENT.md`. Essai local de l'image (liée à 127.0.0.1) :
+Coolify, Docker, real IP address, backup and restore, updating an app, fail2ban, emergency accounts, two-factor authentication,
+SSO: `docs/DEPLOYMENT.md`. Trying the image locally (bound to 127.0.0.1):
 
 ```bash
 docker compose up -d --build
 ```
 
-Scripts : `node scripts/update-app.mjs [slug]`, `node scripts/accounts.mjs list`, `node scripts/backup.mjs [list | restore <nom>]`,
-`node scripts/scrypt-bench.mjs`, `node scripts/precompress.mjs`. Icônes des applications : `python scripts/decouper-icones.py`
-(Pillow et numpy) redécoupe `assets/app-icons-source.webp` en `public/img/apps/<slug>.png`.
+Scripts: `node scripts/update-app.mjs [slug]`, `node scripts/accounts.mjs list`, `node scripts/backup.mjs [list | restore <name>]`,
+`node scripts/scrypt-bench.mjs`, `node scripts/precompress.mjs`. App icons: `python scripts/decouper-icones.py`
+(Pillow and numpy) cuts `assets/app-icons-source.webp` into `public/img/apps/<slug>.png`.
 
 ## Tests
 
@@ -213,4 +217,10 @@ npm test
 npm run test:e2e
 ```
 
-`test:e2e` lance Chrome (installé, ou `PW_CHROMIUM`) sur les vraies applications ; `HEADED=1` pour voir la fenêtre.
+`test:e2e` starts Chrome (installed, or `PW_CHROMIUM`) on the real apps; `HEADED=1` to see the window.
+
+## License
+
+Crafty's own code is under the [MIT license](LICENSE). The Craft apps it downloads are not part of this repository and keep their
+own licenses. ArtCraft, Google Drive, Nextcloud and the other product names and logos belong to their respective owners; they are
+used only to identify those products, and the MIT license grants no rights to them.

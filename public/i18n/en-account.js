@@ -105,8 +105,8 @@ export default {
   'activée': 'on',
   'Dashy': 'Dashy',
   'Adresse de retour à autoriser dans Dashy': 'Return address to allow in Dashy',
-  "Désactivée. Pour l'activer : SSO_SHARED_SECRET (le même que dans Dashy), SSO_DASHY_URL et PUBLIC_ORIGIN dans l'environnement du conteneur (docs/DEPLOIEMENT.md).":
-    "Off. To turn it on: SSO_SHARED_SECRET (the same as in Dashy), SSO_DASHY_URL and PUBLIC_ORIGIN in the container's environment (docs/DEPLOIEMENT.md).",
+  "Désactivée. Pour l'activer : SSO_SHARED_SECRET (le même que dans Dashy), SSO_DASHY_URL et PUBLIC_ORIGIN dans l'environnement du conteneur (docs/DEPLOYMENT.md).":
+    "Off. To turn it on: SSO_SHARED_SECRET (the same as in Dashy), SSO_DASHY_URL and PUBLIC_ORIGIN in the container's environment (docs/DEPLOYMENT.md).",
   'Instantané': 'Snapshot',
   'Taille': 'Size',
   "Aucun instantané pour l'instant.": 'No snapshot yet.',

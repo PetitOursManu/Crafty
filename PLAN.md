@@ -1,186 +1,187 @@
-# Plan de mise en œuvre : craft-host
+# Implementation plan: craft-host
 
-Complète `CLAUDE.md` (décisions, contrat de messages, règles) et `PHASE0.md` (mission du prototype).
-Établi le 13 novembre 2026 à partir de la lecture de `storytold/pdfcraft` (commit `ec31c55`), `storytold/craft-libs`
-(commit `75c70fa`), `PetitOursManu/Mocky` (commit `bb6cc99`) et des README `packaging/web` de WordCraft et PhotoCraft.
-Version initiale : tout venait de la lecture du code et des README. **Mis à jour le 13 novembre 2026 après la
-phase 0** (`FINDINGS.md`, PdfCraft 0.21.1 et WordCraft 0.18.1) : les points vérifiés sont marqués « (vérifié) »,
-les corrections « (corrigé par la phase 0) ».
+Complements `CLAUDE.md` (decisions, message contract, rules) and `PHASE0.md` (the prototype's brief).
+Written on 13 November 2026 from a reading of `storytold/pdfcraft` (commit `ec31c55`), `storytold/craft-libs`
+(commit `75c70fa`), `PetitOursManu/Mocky` (commit `bb6cc99`) and the `packaging/web` READMEs of WordCraft and PhotoCraft.
+Initial version: everything came from reading the code and the READMEs. **Updated on 13 November 2026 after
+phase 0** (`FINDINGS.md`, PdfCraft 0.21.1 and WordCraft 0.18.1): verified points are marked "(verified)",
+corrections "(corrected by phase 0)".
 
-## 1. Ce que le dépôt PdfCraft permet réellement
+## 1. What the PdfCraft repository really allows
 
-- La version web est un site statique sans code serveur. Sans hôte, « Enregistrer » est un téléchargement du navigateur
-  (fonction `download` dans `crates/ui-egui/src/editing/save.rs`).
-- Mode hôte documenté dans `packaging/web/README.md` : iframe de même origine (`?host=parent`, `postMessage`) ou même
-  document (`data-host="page"`, événements sur le canvas `id="pdfcraft"`). Dans ce mode, l'application remet les octets
-  du PDF à la page, qui décide où ils vont (vérifié pour Enregistrer et Enregistrer sous). **Corrigé par la phase 0 :
-  les exports (Word, texte, image…) restent des téléchargements du navigateur**, ils ne passent pas par l'hôte.
-- `?control` ajoute `window.pdfcraft` (`request`, `execute`, `commands`, `docInspect`, `uiInspect`, `screenshot`) (vérifié).
-  `file.save` et `file.save_as` confirmés par `commands()` (vérifié).
-- Le zip contient `HOSTING.md`, la doc d'hébergement à jour de la version : c'est elle qu'il faut lire à chaque mise à jour.
-- Limites annoncées : 512 Mio à l'ouverture par l'hôte, nom coupé à 255 caractères, fichiers de l'hôte traités comme non fiables.
-- Licence MIT ou Apache-2.0. Les logos ArtCraft ne peuvent servir qu'inchangés et avec PdfCraft : le zip officiel intact respecte cette règle.
-- Le projet est en alpha (créé fin septembre 2026) : épingler les versions et rejouer le prototype à chaque mise à jour.
+- The web version is a static site with no server code. Without a host, "Save" is a browser download
+  (function `download` in `crates/ui-egui/src/editing/save.rs`).
+- Host mode documented in `packaging/web/README.md`: same-origin iframe (`?host=parent`, `postMessage`) or same
+  document (`data-host="page"`, events on the canvas `id="pdfcraft"`). In this mode, the app hands the bytes
+  of the PDF to the page, which decides where they go (verified for Save and Save as). **Corrected by phase 0:
+  exports (Word, text, image...) remain browser downloads**, they do not go through the host.
+- `?control` adds `window.pdfcraft` (`request`, `execute`, `commands`, `docInspect`, `uiInspect`, `screenshot`) (verified).
+  `file.save` and `file.save_as` confirmed by `commands()` (verified).
+- The zip contains `HOSTING.md`, the up-to-date hosting documentation for that version: this is the one to read at every update.
+- Stated limits: 512 MiB when opened by the host, name cut to 255 characters, files from the host treated as untrusted.
+- MIT or Apache-2.0 license. The ArtCraft logos may only be used unchanged and with PdfCraft: the intact official zip complies with this rule.
+- The project is in alpha (created in late September 2026): pin the versions and rerun the prototype at every update.
 
-## 2. Catalogue
+## 2. Catalog
 
-- 17 applications sur https://getartcraft.com/apps, 16 avec version web (FilmCraft n'en a pas). Cinq en alpha précoce
-  (PhotoCraft, PdfCraft, AniCraft, FigCraft, Craft Anything), douze en développement.
-- Dépôts publics `github.com/storytold/<slug>` pour : photocraft, vectorcraft, lightcraft, effectcraft, anicraft, designcraft,
+- 17 apps on https://getartcraft.com/apps, 16 with a web version (FilmCraft has none). Five in early alpha
+  (PhotoCraft, PdfCraft, AniCraft, FigCraft, Craft Anything), twelve in development.
+- Public repositories `github.com/storytold/<slug>` for: photocraft, vectorcraft, lightcraft, effectcraft, anicraft, designcraft,
   figcraft, texturecraft, materialcraft, soundcraft, wordcraft, deckcraft, cadcraft, gridcraft, craft-anything, filmcraft.
-- **Vérifiés en phase 0** : PdfCraft 0.21.1 et WordCraft 0.18.1 (zip, mode hôte, enregistrement, CSP, test e2e).
-- **Vérifiés le 14/11/2026** : GridCraft 0.19.1, DeckCraft 0.18.1, CadCraft 0.20.1, FigCraft 0.18.1 (`FINDINGS.md`). Seuls ces quatre
-  documentent `?host=parent` parmi les autres dépôts ; PhotoCraft, VectorCraft, LightCraft, EffectCraft, DesignCraft, TextureCraft,
-  MaterialCraft, SoundCraft ont un zip web mais pas de mode hôte documenté (lu, 14/11/2026).
-  Différences entre les deux : voir `FINDINGS.md` § 10 (notamment `window.wordcraft` toujours exposé).
-  PhotoCraft s'emballe autrement (lu) : wasm de 24 Mio avant compression, découpé en morceaux de 20 Mio au plus, Dockerfile
-  et `nginx.conf` propres, mode hôte non mentionné dans le README. **Les 14 autres ne sont pas vérifiés.**
-- Noms des fichiers de release (vérifié pour PdfCraft et WordCraft) : `<slug>-web-<version>.zip`, avec `SHA256SUMS.txt`,
-  sa signature `.asc` et l'empreinte de l'asset dans l'API GitHub. Le zip contient un dossier racine `<slug>-web-<version>/`.
+- **Verified in phase 0**: PdfCraft 0.21.1 and WordCraft 0.18.1 (zip, host mode, saving, CSP, e2e test).
+- **Verified on 2026-11-14**: GridCraft 0.19.1, DeckCraft 0.18.1, CadCraft 0.20.1, FigCraft 0.18.1 (`FINDINGS.md`). Among the
+  other repositories, only these four document `?host=parent`; PhotoCraft, VectorCraft, LightCraft, EffectCraft, DesignCraft,
+  TextureCraft, MaterialCraft, SoundCraft have a web zip but no documented host mode (read in the docs, 2026-11-14).
+  Differences between the two: see `FINDINGS.md` § 10 (notably `window.wordcraft`, always exposed).
+  PhotoCraft is packaged differently (read in the docs): 24 MiB wasm before compression, split into chunks of 20 MiB at most,
+  its own Dockerfile and `nginx.conf`, host mode not mentioned in the README. **The other 14 are not verified.**
+- Release file names (verified for PdfCraft and WordCraft): `<slug>-web-<version>.zip`, with `SHA256SUMS.txt`,
+  its `.asc` signature and the asset's hash in the GitHub API. The zip contains a root folder `<slug>-web-<version>/`.
 
 ## 3. Architecture
 
-Un service Node/Express derrière Traefik dans Coolify, un volume `/data`. Zips officiels dans `vendor/<slug>/<version>/`,
-servis en statique après vérification de la session.
+A Node/Express service behind Traefik in Coolify, a `/data` volume. Official zips in `vendor/<slug>/<version>/`,
+served as static files after the session is checked.
 
-| Brique | Rôle |
+| Component | Role |
 | --- | --- |
-| Page de connexion | Affichée avant tout chargement d'application (wasm de 61 Mo, 13 Mo en Brotli 11 : vérifié) |
-| « Mes documents » | Liste, envoi, renommage, suppression, espace utilisé, « Ouvrir avec… » |
-| Page hôte | Charge l'application choisie, lui envoie le document (`<slug>:open`), reçoit les octets (`<slug>:save`) et les envoie à l'API |
-| API fichiers | Routes authentifiées, propriétaire vérifié à chaque appel, quotas |
-| Stockage | SQLite (comptes, sessions, métadonnées) + fichiers sur disque sous des UUID |
-| Registre d'applications | `apps.json` : identifiant, nom, version épinglée, dossier, extensions acceptées, taille maximale, mode (iframe ou page), activée ou non |
+| Sign-in page | Shown before any app is loaded (61 MB wasm, 13 MB in Brotli 11: verified) |
+| "My documents" | List, upload, rename, delete, space used, "Open with..." |
+| Host page | Loads the chosen app, sends it the document (`<slug>:open`), receives the bytes (`<slug>:save`) and sends them to the API |
+| File API | Authenticated routes, owner checked on every call, quotas |
+| Storage | SQLite (accounts, sessions, metadata) + files on disk under UUIDs |
+| App registry | `apps.json`: identifier, name, pinned version, folder, accepted extensions, maximum size, mode (iframe or page), enabled or not |
 
-Choix : **iframe de même origine** (`?host=parent`) plutôt que le mode « même document », car d'après le README l'application ne
-répond alors qu'à la fenêtre parente, alors que dans l'autre mode tout script de la page peut la piloter. Le format exact des
-messages est dans le contrat `craft-web-host` (résumé dans `CLAUDE.md`, avec le comportement réel vérifié). L'iframe de même
-origine fonctionne pour les deux applications (vérifié), y compris avec une CSP stricte.
+Choice: **same-origin iframe** (`?host=parent`) rather than the "same document" mode, because according to the README the app
+then only answers the parent window, whereas in the other mode any script on the page can drive it. The exact format of the
+messages is in the `craft-web-host` contract (summarized in `CLAUDE.md`, with the verified real behavior). The same-origin
+iframe works for both apps (verified), including with a strict CSP.
 
-Multi-applications : un chemin par application (`/apps/<slug>/`), une seule origine (avec un parent d'une autre origine,
-l'application tourne comme si elle n'était pas encadrée), ouverture d'un document par l'application choisie d'après l'extension,
-aiguillage sur `handoff` (l'hôte range le fichier, l'ouvre dans l'application qui l'édite, répond `handoff-done`), droits
-d'application par compte, un dossier par application et par version avec un script de mise à jour.
+Multiple apps: one path per app (`/apps/<slug>/`), a single origin (with a parent from another origin, the app runs as if it
+were not framed), a document opened by the app chosen from its extension, routing on `handoff` (the host stores the file, opens
+it in the app that edits it, answers `handoff-done`), per-account app permissions, one folder per app and per version with an
+update script.
 
-## 4. Connexion : ce qu'on reprend de Mocky
+## 4. Sign-in: what we take from Mocky
 
-Lire `PetitOursManu/Mocky` : `server/index.js` (hachage ~l.437, sessions ~l.816, `/api/login` ~l.1096), `server/auth-lockout.js`,
+Read `PetitOursManu/Mocky`: `server/index.js` (hashing ~l.437, sessions ~l.816, `/api/login` ~l.1096), `server/auth-lockout.js`,
 `server/storage-quota.js`, `deploy/fail2ban/mocky.conf`.
 
-| Élément | Dans Mocky | Décision |
+| Item | In Mocky | Decision |
 | --- | --- | --- |
-| Mot de passe | scrypt de Node, sel de 16 octets, comparaison en temps constant, 8 caractères minimum | Reprendre avec les corrections 1 et 2 |
-| Session | Jeton aléatoire en cookie `httpOnly`, `sameSite: lax`, `secure` selon HTTPS, expiration glissante de 90 jours | Reprendre avec la correction 3 |
-| Fin de session | Toutes les sessions d'un compte révoquées au changement de mot de passe | Reprendre tel quel |
-| Limites de tentatives | 8 essais par minute et par IP + verrouillage du compte après 10 échecs pendant 15 minutes (`auth-lockout.js`, 72 lignes, avec tests) | Reprendre tel quel, avec la correction 4 |
-| Comptes | Le premier compte devient admin, puis l'inscription publique se ferme ; l'admin crée les autres, avec changement de mot de passe forcé | Reprendre tel quel |
-| Journal | Une ligne par événement de connexion au format fail2ban + journal d'audit | Reprendre tel quel |
-| Quota disque | Plafond global suivi en mémoire | Adapter en quota par utilisateur, suivi en base |
-| En-têtes | `nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, HSTS sous HTTPS, pas de CSP | Reprendre avec la correction 6 |
-| SSO Dashy | Jeton HS256 de 60 secondes, audience vérifiée, usage unique (`jti`) | Optionnel, phase 6 |
+| Password | Node's scrypt, 16-byte salt, constant-time comparison, 8 characters minimum | Reuse with corrections 1 and 2 |
+| Session | Random token in a cookie that is `httpOnly`, `sameSite: lax`, `secure` depending on HTTPS, sliding 90-day expiry | Reuse with correction 3 |
+| End of session | All of an account's sessions revoked when the password changes | Reuse as is |
+| Attempt limits | 8 attempts per minute and per IP + account locked after 10 failures for 15 minutes (`auth-lockout.js`, 72 lines, with tests) | Reuse as is, with correction 4 |
+| Accounts | The first account becomes admin, then public sign-up closes; the admin creates the others, with a forced password change | Reuse as is |
+| Log | One line per sign-in event in fail2ban format + audit log | Reuse as is |
+| Disk quota | Global cap tracked in memory | Adapt into a per-user quota, tracked in the database |
+| Headers | `nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy`, HSTS under HTTPS, no CSP | Reuse with correction 6 |
+| Dashy SSO | 60-second HS256 token, audience checked, single use (`jti`) | Optional, phase 6 |
 
-Les 6 corrections (détail dans `CLAUDE.md`) : scrypt asynchrone et plus coûteux ; faux hachage quand le nom n'existe pas ;
-jetons de session hachés (SHA-256) ; `TRUST_PROXY` correct derrière Cloudflare + Traefik ; contrôle `Origin` / `Sec-Fetch-Site`
-sur les requêtes modifiantes ; CSP testée (`worker-src 'self'`, probablement `'wasm-unsafe-eval'`).
-Constat de lecture : je n'ai trouvé dans Mocky ni jeton CSRF ni contrôle d'origine, tout repose sur `sameSite: lax`.
-SQLite plutôt que fichiers JSON (Mocky relit `users.json` à chaque requête authentifiée).
+The 6 corrections (details in `CLAUDE.md`): asynchronous and more expensive scrypt; dummy hash when the name does not exist;
+hashed session tokens (SHA-256); correct `TRUST_PROXY` behind Cloudflare + Traefik; `Origin` / `Sec-Fetch-Site` check
+on modifying requests; tested CSP (`worker-src 'self'`, probably `'wasm-unsafe-eval'`).
+Finding from reading the code: I found neither a CSRF token nor an origin check in Mocky, everything relies on `sameSite: lax`.
+SQLite rather than JSON files (Mocky rereads `users.json` on every authenticated request).
 
-## 5. API fichiers
+## 5. File API
 
-| Route | Usage |
+| Route | Use |
 | --- | --- |
-| `GET /api/files` | Liste des documents du compte, avec taille, date, application |
-| `POST /api/files` | Envoi (corps binaire, nom en en-tête) |
-| `GET /api/files/:id` | Lecture des octets |
-| `PUT /api/files/:id` | Remplacement par l'enregistrement de l'application (version précédente conservée) |
-| `PATCH /api/files/:id` | Renommage |
-| `DELETE /api/files/:id` | Suppression |
-| `GET /api/files/:id/versions` | Anciennes versions, avec restauration |
+| `GET /api/files` | List of the account's documents, with size, date, app |
+| `POST /api/files` | Upload (binary body, name in a header) |
+| `GET /api/files/:id` | Read the bytes |
+| `PUT /api/files/:id` | Replacement by the app's save (previous version kept) |
+| `PATCH /api/files/:id` | Rename |
+| `DELETE /api/files/:id` | Delete |
+| `GET /api/files/:id/versions` | Old versions, with restore |
 
-Règles obligatoires :
+Mandatory rules:
 
-- Aucun nom fourni par l'utilisateur sur le disque (UUID ; le nom affiché vit en base) : supprime le path traversal.
-- Propriétaire vérifié à chaque appel ; un fichier d'autrui répond 404, pas 403.
-- Validation à l'envoi par type : octets d'en-tête quand le format en a (`%PDF-` pour un PDF), sinon extension ; liste d'extensions par
-  application dans le registre ; taille maximale par application ; nombre de fichiers par compte.
-- Quota par utilisateur suivi en base ; une écriture qui échoue renvoie une erreur visible (Mocky documente le problème inverse :
-  un disque plein qui fait échouer les écritures en silence).
-- Écriture atomique : fichier temporaire puis renommage.
-- Réponses : `Content-Type` correct, `X-Content-Type-Options: nosniff`, `Content-Disposition` explicite, jamais de service direct du dossier de données.
-- Journal d'audit (connexion, envoi, enregistrement, suppression, compte concerné).
-- Sauvegarde du volume `/data` dans les sauvegardes du VPS.
-- Gros fichiers : `ready.file` vaut `false` pour PdfCraft et WordCraft (vérifié) : envoyer `bytes`. Garder le code `Blob`
-  (`{ name, file, size }`) pour une application qui annoncerait `file: true`. Mémoire mesurée : PDF de 100 Mo → +95 Mio de
-  mémoire wasm ; DOCX de 40 Mo (image) → +342 Mio. Prévoir une taille maximale par application plus basse que 512 Mio.
-- **Validation avant `open` (corrigé par la phase 0)** : les applications n'envoient pas `failed` pour un fichier refusé. Le
-  serveur vérifie le type (octets d'en-tête) à l'envoi ; la page hôte, avec `?control`, peut lire `docInspect()` après l'`open`.
-- Accusé `saved` : envoyé (avec l'`id` du `save`) uniquement après une réponse 2xx de l'API. **Corrigé par la phase 0 : aucune
-  des deux applications n'envoie d'`id`, et elles passent à `dirty:false` dès le `save`, même si le stockage échoue.** La page
-  hôte garde donc son propre état : `nonEnregistré = dirty de l'application OU dernier save non stocké`. En cas d'échec :
-  bandeau d'erreur, nouvel essai, avertissement avant de quitter. Le code `saved` reste en place pour une future version.
-- Enregistrer sous : aucune des deux n'affiche de boîte de nom dans le navigateur (`saveAs:true`, même nom) : la page hôte
-  demande le nom et crée un nouveau fichier.
-- Exports PdfCraft : téléchargements du navigateur, hors stockage (voir § 6).
-- Sauvegarde automatique (**vérifiée** pour les deux) : sur `dirty:true`, minuterie (par exemple 30 s sans nouveau `dirty`),
-  puis `execute("file.save")` via `window.<app>` ; pas de boîte de dialogue, sélection et focus conservés. Ne la déclencher que si
-  le document est modifié (un document propre produit quand même un `save`). Limite : un onglet masqué ne répond qu'une fois
-  visible ; le déclencher aussi sur `visibilitychange` (au retour) et compter sur l'avertissement avant de quitter.
-  WordCraft refuse sa propre sauvegarde automatique dans le navigateur (vérifié).
+- No user-supplied name on disk (UUID; the displayed name lives in the database): eliminates path traversal.
+- Owner checked on every call; someone else's file answers 404, not 403.
+- Validation by type on upload: header bytes when the format has them (`%PDF-` for a PDF), otherwise extension; list of
+  extensions per app in the registry; maximum size per app; number of files per account.
+- Per-user quota tracked in the database; a write that fails returns a visible error (Mocky documents the opposite problem:
+  a full disk that makes writes fail silently).
+- Atomic write: temporary file, then rename.
+- Responses: correct `Content-Type`, `X-Content-Type-Options: nosniff`, explicit `Content-Disposition`, never serve the data folder directly.
+- Audit log (sign-in, upload, save, deletion, account concerned).
+- Backup of the `/data` volume as part of the VPS backups.
+- Large files: `ready.file` is `false` for PdfCraft and WordCraft (verified): send `bytes`. Keep the `Blob` code
+  (`{ name, file, size }`) for an app that would announce `file: true`. Measured memory: 100 MB PDF → +95 MiB of
+  wasm memory; 40 MB DOCX (image) → +342 MiB. Plan a maximum size per app lower than 512 MiB.
+- **Validation before `open` (corrected by phase 0)**: the apps do not send `failed` for a rejected file. The
+  server checks the type (header bytes) on upload; the host page, with `?control`, can read `docInspect()` after the `open`.
+- `saved` acknowledgement: sent (with the `id` of the `save`) only after a 2xx response from the API. **Corrected by phase 0:
+  neither app sends an `id`, and they switch to `dirty:false` as soon as the `save` is sent, even if storage fails.** The host
+  page therefore keeps its own state: `unsaved = dirty from the app OR last save not stored`. On failure:
+  error banner, retry, warning before leaving. The `saved` code stays in place for a future version.
+- Save as: neither app shows a name dialog in the browser (`saveAs:true`, same name): the host page
+  asks for the name and creates a new file.
+- PdfCraft exports: browser downloads, outside storage (see § 6).
+- Autosave (**verified** for both): on `dirty:true`, a timer (for example 30 s without a new `dirty`),
+  then `execute("file.save")` through `window.<app>`; no dialog, selection and focus preserved. Trigger it only if
+  the document is modified (a clean document still produces a `save`). Limit: a hidden tab only answers once
+  visible; also trigger it on `visibilitychange` (on return) and rely on the warning before leaving.
+  WordCraft refuses its own autosave in the browser (verified).
 
-## 6. Sécurité propre au multi-applications
+## 6. Security specific to hosting multiple apps
 
-- Toutes les applications partagent l'origine du site. Le README exige `allow-same-origin` dans une iframe isolée (sinon plus de stockage),
-  donc aucune isolation réelle entre elles : une faille dans une application qui ouvre un fichier piégé pourrait appeler l'API avec la session
-  de la personne. Le cookie `httpOnly` empêche de voler le jeton, pas de s'en servir, et le contrôle d'origine ne bloque pas un appel de même origine.
-- Parades : zips officiels non modifiés et épinglés (empreinte SHA-256 vérifiée quand la release en publie une) ; versions de fichiers conservées ;
-  limites de débit de l'API par compte ; journal ; ne donner à chaque compte que les applications utiles.
-- `?control` / `window.<app>` : tout script de la même origine peut piloter l'application (README de `craft-web-api`). Ne l'activer que pour la
-  sauvegarde automatique, pas par défaut. **WordCraft l'expose toujours** (vérifié) : on ne peut pas le désactiver ; c'est un argument de plus
-  pour ne donner à chaque compte que les applications utiles.
-- Téléchargements : les exports de PdfCraft partent en téléchargement direct (vérifié), hors quotas et hors journal. Une iframe
-  `sandbox` sans `allow-downloads` les bloquerait, mais les exports deviendraient silencieusement inopérants. **Décision à prendre.**
-- CSP stricte vérifiée (voir `CLAUDE.md`), empreintes calculées par application et par version au démarrage du serveur.
-- Si des documents contenant des données personnelles sont stockés : chiffrement du disque et des sauvegardes à décider avant la mise en service.
+- All the apps share the site's origin. The README requires `allow-same-origin` in a sandboxed iframe (otherwise no more storage),
+  so there is no real isolation between them: a flaw in an app that opens a booby-trapped file could call the API with the
+  person's session. The `httpOnly` cookie prevents the token from being stolen, not from being used, and the origin check does
+  not block a same-origin call.
+- Countermeasures: unmodified, pinned official zips (SHA-256 hash verified when the release publishes one); file versions kept;
+  per-account API rate limits; log; give each account only the apps it needs.
+- `?control` / `window.<app>`: any script of the same origin can drive the app (README of `craft-web-api`). Enable it only for
+  autosave, not by default. **WordCraft always exposes it** (verified): it cannot be disabled; this is one more argument
+  for giving each account only the apps it needs.
+- Downloads: PdfCraft's exports go out as direct downloads (verified), outside the quotas and outside the log. An iframe with
+  `sandbox` but without `allow-downloads` would block them, but the exports would then silently stop working. **Decision to be made.**
+- Strict CSP verified (see `CLAUDE.md`), hashes computed per app and per version at server startup.
+- If documents containing personal data are stored: encryption of the disk and of the backups to be decided before going live.
 
-## 7. Phases (chacune se termine par un critère vérifiable)
+## 7. Phases (each one ends with a verifiable criterion)
 
-| Phase | Contenu | Critère de fin |
+| Phase | Content | End criterion |
 | --- | --- | --- |
-| 0. Prototype jetable | `PHASE0.md` | **Fait le 13/11/2026.** Ouvrir, modifier, enregistrer, recharger, retrouver : vérifié pour les deux. `saved` impossible (aucun `id` envoyé). `FINDINGS.md` répond aux 11 questions |
-| 1. Squelette serveur | Express + SQLite, comptes, sessions hachées, premier compte admin, verrouillage, limites, journaux fail2ban, tests repris de Mocky | **Fait le 14/11/2026** (`test/auth.test.js`) : connexion/déconnexion, verrouillage, limite par IP, sessions hachées, contrôle d'origine. **Non vérifié** : IP réelle derrière Cloudflare et Traefik (phase 4) |
-| 2. API fichiers | Routes, quotas par utilisateur, versions, écriture atomique, audit | **Fait le 14/11/2026** (`test/files.test.js`) : propriétaire (404), noms, signature, quota, taille, versions élaguées, dossiers, suppression des octets. Interruption d'écriture : seulement le nettoyage du temporaire |
-| 3. Interface | Connexion, « Mes documents », page hôte (état « non enregistré » tenu par l'hôte, sauvegarde automatique), avertissement avant de quitter | **Fait le 14/11/2026** (`e2e/apps.e2e.mjs`, Chrome) : connexion, explorateur, double-clic, Ctrl+S, nouvelle version, rechargement, alerte d'échec et réessai, invité. Sauvegarde automatique : faite et vérifiée dans Chrome (PdfCraft, WordCraft) |
-| 4. Déploiement Coolify | Dockerfile (Node + dossiers des zips **précompressés en Brotli 11 et gzip au build**), volume `/data`, domaine, limites CPU et mémoire, sauvegarde du volume | **Préparé le 17/11/2026, pas installé** (`docs/DEPLOIEMENT.md`) : image construite, redémarrage sans perte, instantané et restauration essayés (vérifié en local). Reste : VPS, domaine, `TRUST_PROXY` |
-| 5. Exploitation | Script de mise à jour d'une application, règle fail2ban, création de comptes par l'admin | **Fait le 17/11/2026** : `update-app.mjs` (vérifié : SolidCraft 0.41.0 → 0.44.1), `deploy/fail2ban/`, `accounts.mjs`. Sessions dans `/data` : un redéploiement ne déconnecte personne |
-| 6. Options | SSO Dashy, double authentification, partage d'un document | **Fait** : partage (15/11), double authentification et SSO Dashy (17/11, `test/twofactor.test.js`, `test/sso.test.js`) ; SSO non essayé avec une vraie instance de Dashy |
+| 0. Throwaway prototype | `PHASE0.md` | **Done on 2026-11-13.** Open, edit, save, reload, find it again: verified for both. `saved` impossible (no `id` sent). `FINDINGS.md` answers the 11 questions |
+| 1. Server skeleton | Express + SQLite, accounts, hashed sessions, first account admin, lockout, limits, fail2ban logs, tests taken from Mocky | **Done on 2026-11-14** (`test/auth.test.js`): sign-in/sign-out, lockout, per-IP limit, hashed sessions, origin check. **Not verified**: real IP behind Cloudflare and Traefik (phase 4) |
+| 2. File API | Routes, per-user quotas, versions, atomic write, audit | **Done on 2026-11-14** (`test/files.test.js`): owner (404), names, signature, quota, size, pruned versions, folders, deletion of the bytes. Interrupted write: only the cleanup of the temporary file |
+| 3. Interface | Sign-in, "My documents", host page ("unsaved" state kept by the host, autosave), warning before leaving | **Done on 2026-11-14** (`e2e/apps.e2e.mjs`, Chrome): sign-in, explorer, double-click, Ctrl+S, new version, reload, failure alert and retry, guest. Autosave: done and verified in Chrome (PdfCraft, WordCraft) |
+| 4. Coolify deployment | Dockerfile (Node + folders of the zips **precompressed in Brotli 11 and gzip at build time**), `/data` volume, domain, CPU and memory limits, volume backup | **Prepared on 2026-11-17, not installed** (`docs/DEPLOYMENT.md`): image built, restart without loss, snapshot and restore tried (verified locally). Remaining: VPS, domain, `TRUST_PROXY` |
+| 5. Operations | App update script, fail2ban rule, account creation by the admin | **Done on 2026-11-17**: `update-app.mjs` (verified: SolidCraft 0.41.0 → 0.44.1), `deploy/fail2ban/`, `accounts.mjs`. Sessions in `/data`: a redeployment signs nobody out |
+| 6. Options | Dashy SSO, two-factor authentication, sharing a document | **Done**: sharing (2026-11-15), two-factor authentication and Dashy SSO (2026-11-17, `test/twofactor.test.js`, `test/sso.test.js`); SSO not tried with a real Dashy instance |
 
-Ajouter une application au catalogue (à refaire pour chacune, FilmCraft exclu) : lire son `packaging/web/README.md` et confirmer
-zip web + mode hôte ; entrée dans `apps.json` ; prototype (ouvrir, modifier, enregistrer, `saved`, recharger, `handoff` si pertinent) ;
-mesurer poids et mémoire ; activer pour les comptes concernés. Ordre : PdfCraft, WordCraft, puis le reste.
+Adding an app to the catalog (to be repeated for each one, FilmCraft excluded): read its `packaging/web/README.md` and confirm
+web zip + host mode; entry in `apps.json`; prototype (open, edit, save, `saved`, reload, `handoff` if relevant);
+measure size and memory; enable it for the accounts concerned. Order: PdfCraft, WordCraft, then the rest.
 
-## 8. Risques
+## 8. Risks
 
-- Format des messages : vérifié pour PdfCraft 0.21.1 et WordCraft 0.18.1. Le contrat prévoit plus (`id`, `saved`, `failed`, `handoff`)
-  que ce que les applications envoient : une mise à jour peut changer le comportement. Le test e2e casse volontairement si un `id` apparaît.
-- Sauvegarde automatique via `window.<app>` : vérifiée, sauf onglet masqué (pas de réponse tant qu'il n'est pas visible).
-- Échec de stockage invisible pour l'application (elle se croit enregistrée) : l'hôte doit l'afficher lui-même.
-- Maturité : douze applications « en développement », cinq en alpha précoce ; une version web peut exister sans être utilisable.
-- Emballages hétérogènes : PhotoCraft découpe son wasm et son README met en garde contre les hôtes qui répondent `index.html` à tout chemin
-  inconnu : répondre 404 aux fichiers absents.
-- Licences : seule celle de PdfCraft (MIT ou Apache-2.0) est connue. Lire celle de chaque application et ses conditions de
-  redistribution avant activation.
-- Poids (vérifié) : wasm de 61 Mo pour PdfCraft et WordCraft, 13 Mo en Brotli 11, 16 Mo en Brotli 9 ; + 12 Mo de modèles OCR
-  incompressibles au premier OCR de PdfCraft. Mémoire du navigateur : 150 à 320 Mio sans document. 24 Mio avant compression pour
-  PhotoCraft (lu). Fichiers hachés en cache long, précompression au build.
-- Contrat identique ne veut pas dire comportement identique : une application peut implémenter le pont de façon partielle.
-- Préférences des applications dans le `localStorage` de l'iframe : elles ne suivent pas le compte d'un appareil à l'autre (acceptable au départ).
-- Service exposé sur Internet : dépendances Node à jour, fail2ban actif, IP réelle vérifiée.
-- Tout s'exécute dans le navigateur : charge serveur négligeable (pas de bureau à distance type Selkies, écarté pour son coût CPU et l'absence de comptes séparés).
+- Message format: verified for PdfCraft 0.21.1 and WordCraft 0.18.1. The contract provides for more (`id`, `saved`, `failed`,
+  `handoff`) than what the apps send: an update may change the behavior. The e2e test breaks on purpose if an `id` appears.
+- Autosave through `window.<app>`: verified, except for a hidden tab (no answer until it is visible).
+- Storage failure invisible to the app (it believes it is saved): the host must display it itself.
+- Maturity: twelve apps "in development", five in early alpha; a web version may exist without being usable.
+- Heterogeneous packaging: PhotoCraft splits its wasm and its README warns against hosts that answer `index.html` to any
+  unknown path: answer 404 for missing files.
+- Licenses: only PdfCraft's (MIT or Apache-2.0) is known. Read each app's license and its redistribution terms
+  before enabling it.
+- Size (verified): 61 MB wasm for PdfCraft and WordCraft, 13 MB in Brotli 11, 16 MB in Brotli 9; + 12 MB of incompressible
+  OCR models at PdfCraft's first OCR. Browser memory: 150 to 320 MiB without a document. 24 MiB before compression for
+  PhotoCraft (read in the docs). Hashed files with a long cache, precompression at build time.
+- An identical contract does not mean identical behavior: an app may implement the bridge partially.
+- App preferences in the iframe's `localStorage`: they do not follow the account from one device to another (acceptable at first).
+- Service exposed on the Internet: Node dependencies up to date, fail2ban active, real IP verified.
+- Everything runs in the browser: negligible server load (no Selkies-style remote desktop, ruled out for its CPU cost and the lack of separate accounts).
 
-## 9. Sources lues
+## 9. Sources read
 
 - https://getartcraft.com/apps
-- https://github.com/storytold/pdfcraft : `packaging/web/README.md`, `crates/ui-egui/src/editing/save.rs`, `apps/pdfcraft-web/src/api.rs`
-- https://github.com/storytold/craft-libs : `crates/web-host/README.md`, `crates/web-api/README.md`
-- https://github.com/storytold/wordcraft et https://github.com/storytold/photocraft : `packaging/web/README.md`
-- https://github.com/PetitOursManu/Mocky : `server/index.js`, `server/auth-lockout.js`, `server/storage-quota.js`
+- https://github.com/storytold/pdfcraft: `packaging/web/README.md`, `crates/ui-egui/src/editing/save.rs`, `apps/pdfcraft-web/src/api.rs`
+- https://github.com/storytold/craft-libs: `crates/web-host/README.md`, `crates/web-api/README.md`
+- https://github.com/storytold/wordcraft and https://github.com/storytold/photocraft: `packaging/web/README.md`
+- https://github.com/PetitOursManu/Mocky: `server/index.js`, `server/auth-lockout.js`, `server/storage-quota.js`
