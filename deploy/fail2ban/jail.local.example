@@ -1,11 +1,11 @@
-# Prison fail2ban pour Crafty : à ajouter à /etc/fail2ban/jail.local (filtre : filter.d/crafty.conf).
+# fail2ban jail for Crafty: add it to /etc/fail2ban/jail.local (filter: filter.d/crafty.conf).
 #
-# Le journal est dans le volume /data du conteneur. Chemin sur l'hôte :
-#   docker volume inspect <volume de Crafty> --format '{{ .Mountpoint }}'   → <point de montage>/logs/auth.log
-# (dans Coolify, le nom du volume est affiché dans « Persistent Storage » de la ressource).
+# The log is in the container's /data volume. Path on the host:
+#   docker volume inspect <Crafty volume> --format '{{ .Mountpoint }}'   → <mount point>/logs/auth.log
+# (in Coolify, the volume name is shown in the resource's "Persistent Storage").
 #
-# Crafty verrouille déjà le COMPTE (10 échecs → 15 min) et limite chaque IP (8 essais/min). La prison bannit l'ADRESSE :
-# c'est ce qui arrête quelqu'un qui essaie une liste d'identifiants.
+# Crafty already locks the ACCOUNT (10 failures → 15 min) and limits each IP (8 attempts/min). The jail bans the ADDRESS:
+# that is what stops someone who tries a list of usernames.
 
 [crafty]
 enabled  = true
@@ -17,17 +17,17 @@ findtime = 10m
 bantime  = 1h
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Action : choisir UNE des deux, selon que le domaine passe ou non par le proxy de Cloudflare (nuage orange).
+# Action: choose ONE of the two, depending on whether the domain goes through Cloudflare's proxy (orange cloud).
 # ---------------------------------------------------------------------------------------------------------------------
-# A. Derrière Cloudflare : un blocage iptables sur le VPS ne sert à rien (les connexions arrivent des adresses de
-#    Cloudflare, pas du visiteur). Le bannissement se fait chez Cloudflare par son API, avec un jeton limité à
-#    « Zone → Firewall Services → Edit » sur la zone concernée (action fournie avec fail2ban 1.0 et plus) :
-action = cloudflare-token[cftoken="<jeton API>", cfzone="<identifiant de zone>"]
+# A. Behind Cloudflare: an iptables block on the VPS is useless (connections come from Cloudflare's addresses, not from
+#    the visitor). The ban is done at Cloudflare through its API, with a token limited to
+#    "Zone → Firewall Services → Edit" on the zone concerned (action shipped with fail2ban 1.0 and later):
+action = cloudflare-token[cftoken="<API token>", cfzone="<zone ID>"]
 
-# B. Sans Cloudflare (DNS seul, nuage gris) : blocage local. Docker publie le port 443 de Traefik par la chaîne
-#    DOCKER-USER, pas INPUT : bloquer dans INPUT laisserait passer le trafic vers les conteneurs.
+# B. Without Cloudflare (DNS only, grey cloud): local block. Docker publishes Traefik's port 443 through the DOCKER-USER
+#    chain, not INPUT: blocking in INPUT would let the traffic to the containers through.
 # action = iptables-multiport[name=crafty, port="http,https", chain=DOCKER-USER]
 
-# Avant d'activer : l'adresse ip= des lignes AUTH_* doit être celle du visiteur, pas celle de Traefik ou de Cloudflare
-# (Administration → Système → « Vérifier », et docs/DEPLOIEMENT.md « Adresse IP réelle »). Sinon chaque bannissement
-# viserait le proxy et couperait le service pour tout le monde.
+# Before enabling it: the ip= address of the AUTH_* lines must be the visitor's, not Traefik's or Cloudflare's
+# (Administration → System → "Verify", and docs/DEPLOYMENT.md "Real IP address"). Otherwise every ban would target the
+# proxy and cut off the service for everyone.
