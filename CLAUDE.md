@@ -314,7 +314,7 @@ GridCraft 0.20.0, DeckCraft 0.20.0, CadCraft 0.22.1, FigCraft 0.21.0, PhotoCraft
 SoundCraft 0.21.0, Craft Anything 0.7.0, SolidCraft 0.68.0, VectorCraft 0.26.0, EffectCraft 0.27.0, FilmCraft 0.21.1,
 MaterialCraft 0.5.0 (reopening by dropped file: its simulated keystrokes no longer work) and MailCraft 0.17.1. Kept at
 the old version: PdfCraft 0.21.1 (0.23.2 only answers `window.pdfcraft` at the app's next repaint), WordCraft 0.18.1
-(0.21.0 no longer takes the keyboard in the iframe), TextureCraft 0.6.1 (0.7.4 starts without a project, and a new project requires
+(0.21.0 and 0.22.0: font box stuck on "Loading fonts…", missing fonts dialog at opening, wasm twice as big), TextureCraft 0.6.1 (0.7.4 starts without a project, and a new project requires
 a mesh); MailCraft 0.18.0 only has a web `.tar.gz`, which `fetch-app` does not read.
 **Intercept mode (decision of 2026-11-14)** for apps without a bridge (`mode: "intercept"` in `apps.json`): no
 `?host=parent`; ready when `window.wasmBindings` (or its API) exists; Open = Crafty picker handed to its file field;

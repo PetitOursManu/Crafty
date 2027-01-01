@@ -479,11 +479,18 @@ afterwards from 0.24.1), and three versions that required adapting the test or t
   `wheel`, `resize`, `focus` or `visibilitychange` wakes nothing up; only a real resize of the iframe does. Autosave
   and the account theme, which go through this API, would therefore wait for a mouse movement. WordCraft 0.21.0 answers normally:
   this defect is specific to PdfCraft.
-- **WordCraft 0.21.0**: the API commands work (`file.save` does send `save` and the version is stored). But in
-  the iframe, the editor no longer takes the keyboard: after a real click on the page, `uiInspect().focused` stays `false`, typing
-  and Ctrl+S have no effect, and its hidden input field stays at (0, 0) instead of following the caret. In 0.18.1, on the same
-  test bench (Playwright, headed and headless), the click gives this field the focus. Cause not found, to be checked again by hand in a
-  real browser.
+- **WordCraft 0.21.0 and 0.22.0** (checked again on 2027-01-01; the finding of 2026-12-21, "the editor no longer takes the keyboard in
+  the iframe", was **wrong**): a "Get the Missing Fonts" dialog opens over any document that uses a font the web build lacks (Aptos
+  in our sample) and holds the keyboard. Once it is closed, typing and Ctrl+S work in Crafty. "Don't show
+  this again" is kept when the document is reopened in the same browser. With the dialog closed in the tests, the three e2e tests that
+  use WordCraft pass with 0.22.0. Why it is still not pinned:
+  - the font box stays on "Loading fonts…" and cannot be used (storytold/wordcraft#10441, open); it is enabled in 0.18.1;
+  - the dialog comes back for each such document until the box is ticked (storytold/wordcraft#8348, open);
+  - the wasm grows from 61.0 to 133.3 MB (15.9 to 32.3 MB in Brotli 7);
+  - a `wordcraft:open` received while a dialog is open is dropped, with no `failed` (reported: storytold/wordcraft#12910): the host shows the new document, the app keeps the
+    old one. Reproduced without Crafty. Cause read in the source, same on their `main` on 2027-01-01: the host's file is queued as a
+    dropped file (`deliver_open`, `apps/wordcraft-web/src/host.rs`) and `open_dropped` (`crates/ui-egui/src/app/files.rs`) returns
+    at once when `modal_open()`. No data lost in Crafty: the `save` carries the old document's name and goes to that file.
 - **TextureCraft 0.7.4**: no more home dialog and no sample project loaded. "Open Sample Project" opens a
   file selection dialog, and "New Project" requires a 3D mesh. The test no longer has a starting document without a test mesh.
 
